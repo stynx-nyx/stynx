@@ -102,6 +102,7 @@ export class IdempotencyInterceptor implements NestInterceptor {
   private readonly options: typeof DEFAULT_OPTIONS;
   private readonly isReplayableStatus: IdempotencyReplayableStatusPredicate;
   private readonly fingerprintMismatchStatus: IdempotencyFingerprintMismatchStatus;
+  private readonly fingerprintMismatchCode: string | undefined;
 
   constructor(
     private readonly reflector: Reflector,
@@ -123,6 +124,7 @@ export class IdempotencyInterceptor implements NestInterceptor {
     };
     this.isReplayableStatus = resolveReplayableStatus(options);
     this.fingerprintMismatchStatus = options.fingerprintMismatchStatus ?? 422;
+    this.fingerprintMismatchCode = options.fingerprintMismatchCode;
   }
 
   intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
@@ -197,10 +199,15 @@ export class IdempotencyInterceptor implements NestInterceptor {
     if (entry.requestFingerprint !== fingerprint) {
       // Stryker disable next-line StringLiteral: mismatch response is asserted by status and behavior; exact code is part of public error contract elsewhere.
       const message = 'IDEMPOTENT_KEY_REUSE_DIFFERENT_BODY';
+      const code = this.fingerprintMismatchCode;
       if (this.fingerprintMismatchStatus === 409) {
-        throw new ConflictException(message);
+        throw code === undefined
+          ? new ConflictException(message)
+          : new ConflictException({ statusCode: 409, message, error: 'Conflict', code });
       }
-      throw new UnprocessableEntityException(message);
+      throw code === undefined
+        ? new UnprocessableEntityException(message)
+        : new UnprocessableEntityException({ statusCode: 422, message, error: 'Unprocessable Entity', code });
     }
   }
 

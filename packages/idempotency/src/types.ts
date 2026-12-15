@@ -80,6 +80,14 @@ export interface IdempotencyInterceptorOptions {
    * in both cases. Default: 422.
    */
   fingerprintMismatchStatus?: IdempotencyFingerprintMismatchStatus;
+  /**
+   * Consumer error code added as `code` to the fingerprint-mismatch response
+   * body (for example `TEAT.IDEMPOTENCY_REPLAY`), next to Nest's `statusCode`,
+   * `message` (still `IDEMPOTENT_KEY_REUSE_DIFFERENT_BODY`) and `error`. This
+   * matches the `code` field of the `StynxError` envelope. Default: no `code`
+   * field, the body is unchanged.
+   */
+  fingerprintMismatchCode?: string;
 }
 
 /** Predicate deciding whether a response status code is stored and replayed. */
