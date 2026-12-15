@@ -294,16 +294,25 @@ job_typecheck() {
 job_unit() {
   local status=0
   install_workspace_once
-  run pnpm test || status=$?
+  # stynx-db-tests (test/db) and other database-backed unit suites need a
+  # PostgreSQL service, as in the audit workflow's tier gate.
+  start_ci_postgres
+  status="$ci_postgres_status"
+  if [[ "$status" -eq 0 ]]; then
+    run pnpm test || status=$?
+  fi
+  stop_ci_postgres unit-postgres.log
   return "$status"
 }
 
-job_integration() {
-  local status=0
+# Starts the disposable PostgreSQL 16 service shared by the unit and
+# integration lanes and exports the connection for the test harnesses.
+# Sets ci_postgres_status to non-zero when the service cannot be reached.
+start_ci_postgres() {
   local service_host="127.0.0.1"
   local service_port="5432"
   local postgres_publish="5432:5432"
-  install_workspace_once
+  ci_postgres_status=0
   ensure_dockerd
 
   if [[ "${CI_LOCAL_HOST_DOCKER:-0}" == "1" ]]; then
@@ -321,17 +330,19 @@ job_integration() {
     --env POSTGRES_PASSWORD=stynx \
     --env GLOG_minloglevel=2 \
     --publish "$postgres_publish" \
-    postgres:16-alpine
+    postgres:16-alpine || ci_postgres_status=$?
 
-  service_port="$(docker port "$postgres_name" 5432/tcp | sed -E 's/.*:([0-9]+)$/\1/')"
-  if [[ -z "$service_port" ]]; then
-    printf 'Unable to resolve published PostgreSQL port for %s.\n' "$postgres_name" >&2
-    status=1
+  if [[ "$ci_postgres_status" -eq 0 ]]; then
+    service_port="$(docker port "$postgres_name" 5432/tcp | sed -E 's/.*:([0-9]+)$/\1/')"
+    if [[ -z "$service_port" ]]; then
+      printf 'Unable to resolve published PostgreSQL port for %s.\n' "$postgres_name" >&2
+      ci_postgres_status=1
+    fi
   fi
 
   local i
   for i in $(seq 1 60); do
-    if [[ "$status" -ne 0 ]]; then
+    if [[ "$ci_postgres_status" -ne 0 ]]; then
       break
     fi
     if pg_isready -h "$service_host" -p "$service_port" -U stynx -d stynx -t 2 >/dev/null 2>&1; then
@@ -339,7 +350,7 @@ job_integration() {
     fi
     if [[ "$i" -eq 60 ]]; then
       printf 'Timed out waiting for local PostgreSQL service at %s:%s.\n' "$service_host" "$service_port" >&2
-      status=1
+      ci_postgres_status=1
     fi
     sleep 1
   done
@@ -350,6 +361,21 @@ job_integration() {
   export STYNX_TEST_PG_PORT="$service_port"
   export STYNX_TEST_PG_USER="stynx"
   export STYNX_TEST_PG_PASSWORD="stynx"
+}
+
+# Saves the service log as <log_name> and removes the service.
+stop_ci_postgres() {
+  local log_name="$1"
+  docker logs "$postgres_name" > "$artifact_dir/$log_name" 2>&1 || true
+  docker rm -f "$postgres_name" >/dev/null 2>&1 || true
+  unset DATABASE_URL STYNX_DATABASE_URL STYNX_TEST_PG_HOST STYNX_TEST_PG_PORT STYNX_TEST_PG_USER STYNX_TEST_PG_PASSWORD
+}
+
+job_integration() {
+  local status=0
+  install_workspace_once
+  start_ci_postgres
+  status="$ci_postgres_status"
 
   if [[ "$status" -eq 0 ]]; then
     run pnpm --filter @stynx-nyx/cli build || status=$?
@@ -370,9 +396,7 @@ job_integration() {
     CI_LOCAL_TURBO_CONCURRENCY=1 root_turbo_run test:int --filter='./packages/*' || status=$?
   fi
 
-  docker logs "$postgres_name" > "$artifact_dir/integration-postgres.log" 2>&1 || true
-  docker rm -f "$postgres_name" >/dev/null 2>&1 || true
-  unset DATABASE_URL STYNX_DATABASE_URL STYNX_TEST_PG_HOST STYNX_TEST_PG_PORT STYNX_TEST_PG_USER STYNX_TEST_PG_PASSWORD
+  stop_ci_postgres integration-postgres.log
   return "$status"
 }
 
