@@ -29,11 +29,9 @@ resource "github_branch_protection" "main" {
   required_status_checks {
     strict = true
     # One entry per required job name across .github/workflows/ci.yml,
-    # semantic-pr-title.yml, release-prep.yml and the verified-local-rc
-    # check-run posted by devai-local-rc-verify.yml. Reconciled to the live
-    # rule set on 2026-09-27 (ADR-DEVAI-ADOPTION-0006: verified-local-rc
-    # replaces unit-tests, integration-tests, stynx-tier-gate,
-    # build (ubuntu-latest) and reference-web-e2e).
+    # semantic-pr-title.yml and release-prep.yml (with its
+    # release-prep-not-applicable.yml companion). Unit, integration, tier-gate,
+    # build and reference-web E2E run locally and are not required contexts.
     contexts = [
       "install",
       "lint",
@@ -42,7 +40,6 @@ resource "github_branch_protection" "main" {
       "migration-lint",
       "package-policy",
       "dependency-audit",
-      "verified-local-rc",
     ]
   }
 

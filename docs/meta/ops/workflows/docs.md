@@ -1,8 +1,5 @@
 # docs
 
-**Authority:** Architect (Constitution Article 6). Workflow edits need an Owner
-`FORBID-CI-WITHOUT-ADR` receipt for the exact commit.
-
 Reference page for `.github/workflows/docs.yml`
 ("Docs freshness check").
 
@@ -12,7 +9,7 @@ documentation site, when documentation sources change.
 ## Triggers
 
 Pull requests and pushes to `main` that touch `docs/**`, `packages/**`,
-`packages-web/**`, any markdown file outside `work/**`, the two check scripts
+`packages-web/**`, any markdown file, the two check scripts
 and their shared package discovery, the lockfile, the workspace manifest, the
 root `package.json`, or this workflow.
 
@@ -32,7 +29,7 @@ root `package.json`, or this workflow.
 
 ## Credentials
 
-Secret `DEVAI_REPO_TOKEN`.
+The workflow `GITHUB_TOKEN` (GitHub Packages read).
 
 ## Notes
 

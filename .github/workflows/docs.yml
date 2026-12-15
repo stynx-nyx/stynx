@@ -7,7 +7,6 @@ on:
       - 'packages/**'
       - 'packages-web/**'
       - '**/*.md'
-      - '!work/**'
       - 'scripts/check-doc-paths.mjs'
       - 'scripts/check-package-doc-shape.mjs'
       - 'scripts/lib/publishable-packages.mjs'
@@ -23,7 +22,6 @@ on:
       - 'packages/**'
       - 'packages-web/**'
       - '**/*.md'
-      - '!work/**'
       - 'scripts/check-doc-paths.mjs'
       - 'scripts/check-package-doc-shape.mjs'
       - 'scripts/lib/publishable-packages.mjs'
@@ -43,7 +41,7 @@ env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
   NODE_VERSION: '24'
   PNPM_VERSION: '9.15.0'
-  NODE_AUTH_TOKEN: ${{ secrets.DEVAI_REPO_TOKEN || github.token }}
+  NODE_AUTH_TOKEN: ${{ github.token }}
 
 jobs:
   build:

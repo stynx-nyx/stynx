@@ -38,16 +38,20 @@ terraform apply
 
 - `required_status_checks.contexts` must list exactly the job names GitHub is
   asked to require. They come from `.github/workflows/ci.yml`,
-  `semantic-pr-title.yml` and `release-prep.yml`, plus the `verified-local-rc`
-  check-run posted by `devai-local-rc-verify.yml`. Renaming a job in a
+  `semantic-pr-title.yml` and `release-prep.yml` (with its
+  `release-prep-not-applicable.yml` companion). Renaming a job in a
   workflow requires the same rename here, or the branch becomes unmergeable
   (a required context that never reports).
 - Keep `.github/branch-protection.yml` identical in meaning;
   `node scripts/verify-branch-protection.mjs` compares it with the live rule.
 - Changing `enforce_admins` or `required_approving_review_count` weakens or
   strengthens a fail-closed gate and is an Owner decision.
-- Last reconciliation: 2026-09-27. `verified-local-rc` replaced `unit-tests`,
-  `integration-tests`, `stynx-tier-gate`, `build (ubuntu-latest)` and
-  `reference-web-e2e` (ADR-DEVAI-ADOPTION-0006). The Owner made the no-approval,
-  no-code-owner-review posture definitive (ADR-BRANCH-PROTECTION-0001).
-  `enforce_admins=false` is unchanged.
+- Last reconciliation: 2026-12-15. The `verified-local-rc` context was removed
+  with the DEVAI governance framework; unit, integration, tier-gate, build and
+  reference-web E2E run locally through `pnpm ci:stynx` / `pnpm release:check`.
+  The required contexts are `install`, `lint`, `typecheck`,
+  `semantic-pr-title`, `migration-lint`, `package-policy` and
+  `dependency-audit`. The Owner must apply this change to the live rule
+  (`verified-local-rc` would otherwise block every pull request).
+- 2026-09-27: the Owner made the no-approval, no-code-owner-review posture
+  definitive (ADR-BRANCH-PROTECTION-0001). `enforce_admins=false` is unchanged.

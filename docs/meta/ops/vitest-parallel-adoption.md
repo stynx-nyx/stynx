@@ -1,7 +1,6 @@
 # Vitest parallel adoption — current state
 
 > **Status:** V0 ✅ · V1 ✅ · V2 ✅ · V3 ✅ · V4 ✅ · V5 gate green — hardening window can begin · V6 partially landed · V7 pending
-> **Authority:** Engineer (configs, scripts), Architect (this doc).
 > **Last updated:** 2026-09-12 (Vitest 4 runner adoption; content otherwise as of 2026-05-18)
 
 Parallel-adoption initiative: stand up Vitest alongside Jest across stynx, prove parity on a per-package basis, then cut over (V6) once the parity gate has been green for the V5 hardening window.
@@ -65,7 +64,7 @@ Used as `setupFiles` in `packages/{auth,core,sessions,testing}/jest.config.cjs`.
 
 ### Workspace dependencies (root devDependencies)
 
-- `vitest@^4` (4.1.12 pinned through `pnpm.overrides`; moved from the 3.x line on 2026-09-12, 4.1.12 on 2026-10-23 per ADR-DEVAI-ADOPTION-0026)
+- `vitest@^4` (4.1.12 pinned through `pnpm.overrides`; moved from the 3.x line on 2026-09-12, 4.1.12 on 2026-10-23)
 - `@vitest/coverage-v8@^4`
 - `unplugin-swc`
 - `@swc/core`
@@ -145,5 +144,5 @@ Result: all 10 Angular packages at PARITY on the first full sweep.
 
 1. **drizzle null-prototype patch** is a runtime workaround, not a source fix. It would survive a drizzle upgrade but should be re-verified.
 2. **V3's TestBed-free assumption** — Angular packages today run pure-logic tests with no component compilation. If a future spec introduces `TestBed.configureTestingModule(...)` for a real component, the SWC transform alone won't compile Angular templates. That spec (and only that spec's package) would need `@analogjs/vitest-angular`.
-3. **Stryker** is still on `jest-runner` and will stay there through V5. Mutation scores may shift at V6 cutover; re-baseline under Inspector authority.
+3. **Stryker** is still on `jest-runner` and will stay there through V5. Mutation scores may shift at V6 cutover; re-baseline deliberately.
 4. **Coverage thresholds** were temporarily zeroed on non-strict packages to absorb v8-vs-istanbul deltas during the parallel window — restore to the original `tools/repo-config/jest.coverage.cjs` values at V6.

@@ -1,8 +1,5 @@
 # module-demo-bookmark
 
-**Authority:** Architect (Constitution Article 6). Workflow edits need an Owner
-`FORBID-CI-WITHOUT-ADR` receipt for the exact commit.
-
 Reference page for `.github/workflows/module-demo-bookmark.yml`
 ("module-demo-bookmark").
 
@@ -20,7 +17,7 @@ Manual dispatch, and pushes and pull requests that touch the module paths.
 
 ## Credentials
 
-Secret `DEVAI_REPO_TOKEN`.
+The workflow `GITHUB_TOKEN` (GitHub Packages read).
 
 ## Notes
 
