@@ -42,22 +42,36 @@ export function buildProgram(): Command {
       console.log(targetDir);
     });
 
-  const roleOptions = (options: { rolePrefix?: string }): [] | [{ rolePrefix: string }] =>
-    options.rolePrefix === undefined ? [] : [{ rolePrefix: options.rolePrefix }];
+  // Only the flags given become runner options, so an omitted flag keeps the runner's default.
+  const migrateOptions = (options: {
+    rolePrefix?: string;
+    migrationsDir?: string;
+  }): [] | [{ rolePrefix?: string; migrationDir?: string }] => {
+    const runnerOptions = {
+      ...(options.rolePrefix === undefined ? {} : { rolePrefix: options.rolePrefix }),
+      ...(options.migrationsDir === undefined ? {} : { migrationDir: resolve(options.migrationsDir) }),
+    };
+    return Object.keys(runnerOptions).length === 0 ? [] : [runnerOptions];
+  };
+  const migrationsDirFlag = '--migrations-dir <path>';
+  const migrationsDirDescription =
+    'Platform migration directory (default: packages/data/migrations/platform if present, else the installed @stynx-nyx/data)';
   const migrate = program.command('migrate');
   migrate
     .command('status')
     .option('--database-url <url>', 'PostgreSQL URL (default: the PG* environment)')
+    .option(migrationsDirFlag, migrationsDirDescription)
     .action(async (options) => {
-      console.log(JSON.stringify(await migrationStatus(process.cwd(), options.databaseUrl), null, 2));
+      console.log(JSON.stringify(await migrationStatus(process.cwd(), options.databaseUrl, ...migrateOptions(options)), null, 2));
     });
   migrate
     .command('up')
     .option('--database-url <url>', 'PostgreSQL URL (default: the PG* environment)')
     .option('--dry', 'Dry-run pending list', false)
     .option('--role-prefix <prefix>', 'Product role prefix for the platform roles (default stynx)')
+    .option(migrationsDirFlag, migrationsDirDescription)
     .action(async (options) => {
-      console.log(JSON.stringify(await migrateUp(process.cwd(), options.databaseUrl, options.dry, ...roleOptions(options)), null, 2));
+      console.log(JSON.stringify(await migrateUp(process.cwd(), options.databaseUrl, options.dry, ...migrateOptions(options)), null, 2));
     });
   migrate
     .command('down')
@@ -65,16 +79,18 @@ export function buildProgram(): Command {
     .option('--steps <n>', 'How many applied migrations to roll back', '1')
     .option('--dry', 'Dry-run rollback list', false)
     .option('--role-prefix <prefix>', 'Product role prefix for the platform roles (default stynx)')
+    .option(migrationsDirFlag, migrationsDirDescription)
     .action(async (options) => {
-      console.log(JSON.stringify(await migrateDown(process.cwd(), options.databaseUrl, Number(options.steps), options.dry, ...roleOptions(options)), null, 2));
+      console.log(JSON.stringify(await migrateDown(process.cwd(), options.databaseUrl, Number(options.steps), options.dry, ...migrateOptions(options)), null, 2));
     });
   migrate
     .command('redo')
     .option('--database-url <url>', 'PostgreSQL URL (default: the PG* environment)')
     .option('--dry', 'Dry-run redo plan', false)
     .option('--role-prefix <prefix>', 'Product role prefix for the platform roles (default stynx)')
+    .option(migrationsDirFlag, migrationsDirDescription)
     .action(async (options) => {
-      console.log(JSON.stringify(await migrateRedo(process.cwd(), options.databaseUrl, options.dry, ...roleOptions(options)), null, 2));
+      console.log(JSON.stringify(await migrateRedo(process.cwd(), options.databaseUrl, options.dry, ...migrateOptions(options)), null, 2));
     });
 
   program

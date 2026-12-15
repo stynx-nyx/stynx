@@ -1,5 +1,6 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { createRequire } from 'node:module';
+import { dirname, join, resolve } from 'node:path';
 import { Client } from 'pg';
 
 export interface MigrationClient {
@@ -75,12 +76,67 @@ function defaultClientFactory(options: MigrationClientFactoryOptions): Migration
   ) as unknown as MigrationClient;
 }
 
-function migrationDirectory(rootDir: string, options?: MigrationOptions): string {
-  return options?.migrationDir ?? resolve(rootDir, 'packages/data/migrations/platform');
+/** Package that ships the platform migrations under `migrations/platform`. */
+const DATA_PACKAGE = '@stynx-nyx/data';
+const PLATFORM_MIGRATIONS = join('migrations', 'platform');
+
+/**
+ * Locates the installed `@stynx-nyx/data` package directory as seen from
+ * `rootDir`, or `undefined` when it is not installed there. The package's
+ * `exports` map does not expose `./package.json`, so a failed subpath
+ * resolution falls back to the same `node_modules` lookup chain Node uses.
+ */
+function installedDataPackageDir(rootDir: string): string | undefined {
+  const require = createRequire(join(rootDir, 'package.json'));
+  try {
+    return dirname(require.resolve(`${DATA_PACKAGE}/package.json`));
+  } catch {
+    // `resolve.paths` is null only for Node built-in module names.
+    for (const lookupDir of require.resolve.paths(DATA_PACKAGE) as string[]) {
+      const candidate = join(lookupDir, DATA_PACKAGE);
+      if (existsSync(join(candidate, 'package.json'))) {
+        return candidate;
+      }
+    }
+    return undefined;
+  }
+}
+
+/**
+ * Resolves the platform migration directory (issue #423), first match wins:
+ * 1. `options.migrationDir` (the CLI's `--migrations-dir`), relative to `rootDir`;
+ * 2. `<rootDir>/packages/data/migrations/platform` when it exists (inside the STYNX monorepo);
+ * 3. `migrations/platform` of the `@stynx-nyx/data` package installed for `rootDir`.
+ * Throws, listing every location tried, when none exists.
+ */
+function resolveMigrationDirectory(rootDir: string, options?: MigrationOptions): string {
+  if (options?.migrationDir !== undefined) {
+    return resolve(rootDir, options.migrationDir);
+  }
+  const monorepoDir = resolve(rootDir, 'packages/data', PLATFORM_MIGRATIONS);
+  if (existsSync(monorepoDir)) {
+    return monorepoDir;
+  }
+  const packageDir = installedDataPackageDir(rootDir);
+  const installedDir = packageDir === undefined ? undefined : join(packageDir, PLATFORM_MIGRATIONS);
+  if (installedDir !== undefined && existsSync(installedDir)) {
+    return installedDir;
+  }
+  const tried = [
+    `${monorepoDir} (STYNX monorepo layout)`,
+    installedDir === undefined
+      ? `${DATA_PACKAGE} (not installed for ${rootDir})`
+      : `${installedDir} (installed ${DATA_PACKAGE})`,
+  ];
+  throw new Error(
+    `No platform migration directory found. Pass --migrations-dir <path> or install ${DATA_PACKAGE}. Tried:\n${tried
+      .map((entry) => `  - ${entry}`)
+      .join('\n')}`,
+  );
 }
 
 function listMigrationSpecs(rootDir: string, options?: MigrationOptions): MigrationSpec[] {
-  const dir = migrationDirectory(rootDir, options);
+  const dir = resolveMigrationDirectory(rootDir, options);
   const entries = readdirSync(dir).filter((entry) => entry.endsWith('.sql') && !entry.endsWith('.down.sql')).sort();
   return entries.map((entry) => {
     const downPath = join(dir, entry.replace(/\.sql$/u, '.down.sql'));
