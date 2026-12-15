@@ -51,10 +51,6 @@ function setup(
   const moduleRef = {
     get: vi.fn((token: unknown) => {
       if (token === SessionRevocationList) return revocations;
-      if (token === STYNX_TENANT_DIRECTORY) {
-        if (options.directory === 'throws') throw new Error('Nest: unknown provider');
-        return options.directory;
-      }
       return undefined;
     }),
   } as unknown as ModuleRef;
@@ -72,7 +68,10 @@ function setup(
     }),
   };
   const validator = { validate: vi.fn(async (token: string) => claims(token)) };
-  const guard = new StynxAuthGuard(moduleRef, reflector as never, validator as never);
+  // 'throws' models a module without the provider: Nest's @Optional() injects
+  // nothing, so the guard is constructed without a directory.
+  const injected = options.directory === 'throws' ? undefined : options.directory;
+  const guard = new StynxAuthGuard(moduleRef, reflector as never, validator as never, injected);
   const request = (tenantId: string) => ({ headers: { authorization: `Bearer ${tenantId}` } });
   return { guard, validator, request };
 }
