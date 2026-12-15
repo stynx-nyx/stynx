@@ -129,7 +129,7 @@ _None._
 
 ### Peer dependencies
 
-- `@stynx-nyx/logging`: `^3.0.0`
+- `@stynx-nyx/logging`: `^3.1.0`
 
 ### Development-only dependencies
 

@@ -67,7 +67,8 @@ jobs:
 
   audit-tier-gate:
     name: audit-tier-gate
-    runs-on: ubuntu-latest
+    # Playwright has no chromium build for the ubuntu-latest (26.04) image yet.
+    runs-on: ubuntu-24.04
     needs: preflight
     if: ${{ needs.preflight.outputs.run_audit == 'true' }}
     services:

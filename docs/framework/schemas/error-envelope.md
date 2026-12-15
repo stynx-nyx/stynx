@@ -92,4 +92,4 @@ Stable shape of error responses produced by @stynx-nyx/core's StynxErrorFilter. 
 ## See also
 
 - [Schema browser](README.md) — full catalog of schemas.
-- [Invariants](../invariants/README.md) — how schemas back the invariant contract.
+- [Invariants](../arch/invariants/README.md) — how schemas back the invariant contract.

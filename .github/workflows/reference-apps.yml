@@ -96,7 +96,8 @@ jobs:
 
   reference-web-e2e:
     name: reference-web-e2e
-    runs-on: ubuntu-latest
+    # Playwright has no chromium build for the ubuntu-latest (26.04) image yet.
+    runs-on: ubuntu-24.04
     needs:
       - reference-api
     timeout-minutes: 30

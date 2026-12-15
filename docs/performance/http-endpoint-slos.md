@@ -165,7 +165,7 @@ The registry is
 [its closed schema](../framework/schemas/http-api-compositions.schema.json). The
 `@stynx-nyx/cli` API-coverage engine reads it from that path, or from
 `stynx.apiCoverage.compositionsPath` in `package.json` when set; repositories that
-still keep it at the former `law/policy/http-api-compositions.json` location are
+still keep it at its former location in the removed `law` policy directory are
 read from there as a fallback.
 `schemaVersion`, `policyId`, `policyVersion`, `repositoryId`, `authority` and
 `scope` identify this declaration-alternative/ID-compatibility registry.
