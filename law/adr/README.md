@@ -5,6 +5,8 @@ shape package boundaries, generated diagnostics, or adoption policy.
 
 ## Accepted Decisions
 
+- [ADR-PROGRAM-0001 — STYNX 3.x consumer program for DETRAN and TEAT (Owner decisions D1–D7)](2026-12-15-stynx-3x-consumer-program.md) — Owner accepted 2026-12-15.
+
 - [ADR0036 — Post-publication workspace and final release observations](2026-10-24-post-publication-version-observation-proposal.md) — Architect applicability clarification under existing verification authorization; Inspector policy cohort 137/137 passed, full root/RC pending.
 
 - [ADR0035 — Fixed ordinary-unit execution budget](2026-10-24-ordinary-unit-execution-budget-proposal.md) — Owner approved 2026-10-24; implementation and focused verification checkpointed, full unit/RC pending.
