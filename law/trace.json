@@ -7666,7 +7666,7 @@
       "invariant_ids": ["INV-CORE-001", "INV-RBAC-001", "INV-TENANCY-001"],
       "lifecycle": "supported",
       "assertion_count": 46,
-      "assertion_digest_sha256": "3ef78e4d6e44747a8cfc1fa7978e7d07fb8e43758be4a06a89b55b97fed49a3b"
+      "assertion_digest_sha256": "62f8e01cca4bdd14f2dbf1c0c6e9f0236ac7cc7d0bbe1975fb1318b049bb8ff4"
     },
     {
       "path": "packages/health/test/wiring/probes-without-request-id.wiring-spec.ts",
