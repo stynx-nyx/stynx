@@ -178,6 +178,21 @@ await app.listen(3000);
 
 Here `AppModule` registers the data and events modules, while `eventSource`, `SseRequest`, and `SseResponse` are supplied by the application. The route uses manual `@Res()` response handling and must avoid response-mapping, buffering, or serialization interceptors that delay frames. Its source must enforce tenant isolation with PostgreSQL RLS, including `ENABLE ROW LEVEL SECURITY` and `FORCE ROW LEVEL SECURITY` on replay tables. `listSince` returns rows strictly after `(createdAt, id)`, ordered by `(createdAt ASC, id ASC)`; `findById` and `now` run inside the same captured tenant/actor request context, including on reconnect and scheduled ticks. The source must also provide commit-monotonic visibility: no row may first become visible at or before the opening or advanced cursor. A timestamp assigned before commit without a commit-order guarantee or stable visibility watermark can make the strict cursor miss that row permanently, breaking at-least-once delivery. The outbox's current upsert table is not an append-only replay source. A default outbox adapter awaits a separate UPS-OBX decision on append-only storage, commit-order visibility, retention and RLS; using the current upsert table risks lost events.
 
+## `AuthContextGuard` public routes and credential errors
+
+`AuthContextGuard` (mounted by `StynxAuthModule.forRoot({ tokenVerifier })`)
+skips authentication for handlers or controllers marked `@Public()` from
+`@stynx-nyx/auth` (the `STYNX_PUBLIC_ROUTE` marker from `@stynx-nyx/core`),
+read with `Reflector.getAllAndOverride` on handler then class, so a handler
+marked `SetMetadata(STYNX_PUBLIC_ROUTE, false)` opts out of a public
+controller. A public route gets no principal, user or tenant. Routes marked
+`@PublicTenantRoute()` keep their own public-tenant handling.
+
+On a protected route, an `InvalidCredentialError` thrown by the token verifier
+becomes `401 Unauthorized` with the message `Invalid bearer token`; the
+verifier's message is not returned. Any other verifier error (for example a
+JWKS fetch failure) propagates unchanged.
+
 ## Transactional commands
 
 Apply platform migration `0020_transactional_commands.sql` and mount

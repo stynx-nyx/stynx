@@ -17,6 +17,7 @@ import { headerToString } from '@stynx-nyx/contracts';
 import { InvalidCredentialError, STYNX_BUILTIN_AUTH_GUARD, STYNX_PUBLIC_TENANT_ROUTE, STYNX_VERIFIED_PUBLIC_TENANT_PRINCIPAL, STYNX_VERIFIED_TENANT_ID, hasPublicTenantRoute, type PublicTenantRouteOptions } from '@stynx-nyx/contracts';
 import { ModulesContainer, Reflector, ModuleRef } from '@nestjs/core';
 import { STYNX_PUBLIC_TENANT_OPTIONS } from '@stynx-nyx/contracts';
+import { STYNX_PUBLIC_ROUTE } from '@stynx-nyx/core';
 import { DefaultPrincipalMapper } from './default-principal-mapper.js';
 import {
   STYNX_PRINCIPAL_MAPPER,
@@ -105,9 +106,20 @@ export class AuthContextGuard implements CanActivate {
       Reflect.set(request, STYNX_VERIFIED_PUBLIC_TENANT_PRINCIPAL, true);
       return true;
     }
-    const result = await this.tokenVerifier.verifyAuthorizationHeader(
-      request.headers['authorization'] as string | string[] | undefined,
-    );
+    // `@Public()` (STYNX_PUBLIC_ROUTE) skips authentication. Public-tenant routes also carry this
+    // marker and are handled above, so this branch only sees plain public routes.
+    const publicRoute = this.reflector?.getAllAndOverride<boolean>(STYNX_PUBLIC_ROUTE, targets)
+      ?? targets.map((target) => Reflect.getMetadata(STYNX_PUBLIC_ROUTE, target) as boolean | undefined).find((value) => value !== undefined);
+    if (publicRoute === true) return true;
+    let result: Awaited<ReturnType<TokenVerifier['verifyAuthorizationHeader']>>;
+    try {
+      result = await this.tokenVerifier.verifyAuthorizationHeader(
+        request.headers['authorization'] as string | string[] | undefined,
+      );
+    } catch (error) {
+      if (error instanceof InvalidCredentialError) throw new UnauthorizedException('Invalid bearer token');
+      throw error;
+    }
 
     if (!result?.principal) {
       throw new UnauthorizedException('Token verification returned no principal');
