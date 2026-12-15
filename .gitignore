@@ -64,12 +64,6 @@ frontend/src/environments/*.ts
 # Root level
 # ------------------------
 node_modules/
-.devai/state/check-cache/
-.devai/worktrees/
-scratch/*
-!scratch/worktrees/
-scratch/worktrees/*
-!scratch/worktrees/README.md
 dist/
 build/
 *.tgz
@@ -116,11 +110,9 @@ test/perf/k6/baseline/
 reports/
 docs/work/
 
-# Generated release evidence
+# Generated release evidence and local mutation/publication artifacts
 /.release/
+.artifacts/
 /.changeset/status.json
 
 stryker-setup-*.js
-scratch/*
-!scratch/worktrees/
-!scratch/worktrees/README.md

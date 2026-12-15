@@ -12,6 +12,13 @@ export * from './errors.js';
 export * from './request-context.js';
 export * from './request-context.interceptor.js';
 export * from './request-id.js';
+/** Opt-in server-minted request id policy (`StynxCoreModuleOptions.requestId`). */
+export type {
+  RequestIdMintRequest,
+  RequestIdMintRoute,
+  RequestIdMintRule,
+  StynxRequestIdOptions,
+} from './request-id-mint.js';
 export * from './secret-loader.js';
 export * from './system-context.js';
 export * from './tokens.js';

@@ -313,7 +313,7 @@ function assertRouteStructure(out, blueprint) {
   assert(JSON.stringify([...seen.keys()].sort()) === JSON.stringify([...expected.keys()].sort()), 'generated HTTP handler set differs from blueprint');
   assert(new Set(seen.values()).size === seen.size, 'generated HTTP permission keys are not unique');
   assert(!/STYNX_PUBLIC_ROUTE|@Public\b|@PublicTenantRoute\b/.test(source), 'generated public route marker');
-  const allowlist = JSON.parse(readFileSync(join(repoRoot, 'law/invariants/RBAC-001-allowlist.json'), 'utf8'));
+  const allowlist = JSON.parse(readFileSync(join(repoRoot, 'docs/framework/arch/invariants/RBAC-001-allowlist.json'), 'utf8'));
   for (const resource of blueprint.api.resources) {
     const path = `${blueprint.api.basePath}${resource.path}`;
     assert(!allowlist.entries.some((entry) => entry.path === path || entry.path === `${path}/:id`), `generated route ${path} is in RBAC allowlist`);

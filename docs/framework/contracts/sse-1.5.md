@@ -5,7 +5,7 @@ sidebar_position: 1
 
 # SSE contract for STYNX 1.5.0
 
-**Authority:** Architect, CTG-0002. **Source:** DETRAN C-0002 rev. 2, §4, §7 and §8, with Owner decision OD-S15-01. Every `UPS-SSE-01…10`, `UPS-NGSSE-01…10`, and `UPS-TEST-01` is required for the 1.5.0 release, including items originally marked SHOULD. The symbol names below are the STYNX contract to implement and measure. The DETRAN table of conformity must eventually name the symbols and tests actually published; this document does not claim they already ship.
+**Group:** CTG-0002. **Source:** DETRAN C-0002 rev. 2, §4, §7 and §8, with Owner decision OD-S15-01. Every `UPS-SSE-01…10`, `UPS-NGSSE-01…10`, and `UPS-TEST-01` is required for the 1.5.0 release, including items originally marked SHOULD. The symbol names below are the STYNX contract to implement and measure. The DETRAN table of conformity must eventually name the symbols and tests actually published; this document does not claim they already ship.
 
 ## Backend public API (`@stynx-nyx/backend`)
 

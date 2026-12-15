@@ -638,7 +638,7 @@
   ],
   "extension_pattern": "Adopter modules add per-module errors.json files (e.g. `domain/demo-bookmark/api/docs/errors.json`) that enumerate domain-specific errorCodes following the `<DOMAIN>:<CATEGORY>:<DETAIL>` shape. These extend (do not replace) the baseline above.",
   "authority": {
-    "owner": "Architect (Constitution Article 6 — docs/framework/contracts/ is Architect-substrate).",
+    "owner": "STYNX maintainers (decision owner: Owner).",
     "promoted_during": "stynx U5 batch (2026-05-17) to close F1×T8 spec_robustness_targets in INV-ERROR-001's measurement chain."
   },
   "invariant_references": ["INV-ERROR-001", "INV-TENANCY-001"]

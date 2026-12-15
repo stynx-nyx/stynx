@@ -35,8 +35,11 @@ npx stynx init my-app
 # Or scaffold with Angular workspace files
 npx stynx init my-app --angular --dir /workspaces/
 
-# Migrate up to head
-stynx migrate up --db postgres://localhost/my_app
+# Migrate up to head (platform migrations from the installed @stynx-nyx/data)
+stynx migrate up --database-url postgres://localhost/my_app
+
+# Or from an explicit directory
+stynx migrate up --database-url postgres://localhost/my_app --migrations-dir ./db/platform
 
 # Doctor: app-side health check
 stynx doctor
@@ -58,21 +61,21 @@ stynx generate module --blueprint ./module-blueprint.json --out ./generated/exam
 
 ### CLI verbs
 
-| Verb                               | Subcommand / Options                             | Description                                                                                                                                                                            |
-| ---------------------------------- | ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `init <app-name>`                  | `--angular --dir <dir>`                          | Scaffold a new STYNX app. Produces a NestJS skeleton with `@stynx-nyx/*` packages pre-installed + a starter `AppModule`. `--angular` adds the Angular workspace under `packages-web/`. |
-| `migrate status`                   | `--db <url>`                                     | Report applied + pending migrations.                                                                                                                                                   |
-| `migrate up`                       | `--db <url> [--to <name>]`                       | Apply pending migrations up to head (or to a specific marker).                                                                                                                         |
-| `migrate down`                     | `--db <url> --to <name>`                         | Roll back to a marker.                                                                                                                                                                 |
-| `migrate redo`                     | `--db <url>`                                     | Roll back the last migration and re-apply.                                                                                                                                             |
-| `doctor`                           | `--repo-root <path>`                             | Run the app-side health check for required paths, package linkage, and build health.                                                                                                   |
-| `audit verify`                     | `--db <url>`                                     | Verify the audit event chain's hash integrity end-to-end. Exits non-zero if a break is found.                                                                                          |
-| `privacy ropa`                     | `--out <path>`                                   | Generate a LGPD Record-of-Processing-Activities JSON document from the PII column registry.                                                                                            |
-| `adopt scan`                       | `--source <dir> --out <path>`                    | Scan a foreign app's controllers + DB schema; emit a structured adoption-plan.                                                                                                         |
-| `adopt apply`                      | `--plan <path>`                                  | Apply a previously-scanned adoption plan to the current STYNX repo.                                                                                                                    |
-| `adopt apply-proposed-permissions` | `--plan <path>`                                  | Apply the permission proposals from an adoption scan to `@stynx-nyx/auth` config.                                                                                                      |
-| `adopt link-cognito-users`         | `--mapping <path>`                               | Link foreign-app user identities to Cognito principals.                                                                                                                                |
-| `generate module`                  | `--blueprint <file> --out <directory> [--check]` | Generate a Nest module and PostgreSQL migration from a validated blueprint; `--check` compares an existing output without writing.                                                     |
+| Verb                               | Subcommand / Options                                                                              | Description                                                                                                                                                                            |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `init <app-name>`                  | `--angular --dir <dir>`                                                                           | Scaffold a new STYNX app. Produces a NestJS skeleton with `@stynx-nyx/*` packages pre-installed + a starter `AppModule`. `--angular` adds the Angular workspace under `packages-web/`. |
+| `migrate status`                   | `[--database-url <url>] [--migrations-dir <path>]`                                                | Report applied, pending and rollbackable migrations.                                                                                                                                   |
+| `migrate up`                       | `[--database-url <url>] [--dry] [--role-prefix <prefix>] [--migrations-dir <path>]`               | Apply pending platform migrations; `--dry` lists them without applying.                                                                                                                |
+| `migrate down`                     | `[--database-url <url>] [--steps <n>] [--dry] [--role-prefix <prefix>] [--migrations-dir <path>]` | Roll back the last `<n>` applied migrations (default 1).                                                                                                                               |
+| `migrate redo`                     | `[--database-url <url>] [--dry] [--role-prefix <prefix>] [--migrations-dir <path>]`               | Roll back the last migration and re-apply.                                                                                                                                             |
+| `doctor`                           | `--repo-root <path>`                                                                              | Run the app-side health check for required paths, package linkage, and build health.                                                                                                   |
+| `audit verify`                     | `--db <url>`                                                                                      | Verify the audit event chain's hash integrity end-to-end. Exits non-zero if a break is found.                                                                                          |
+| `privacy ropa`                     | `--out <path>`                                                                                    | Generate a LGPD Record-of-Processing-Activities JSON document from the PII column registry.                                                                                            |
+| `adopt scan`                       | `--source <dir> --out <path>`                                                                     | Scan a foreign app's controllers + DB schema; emit a structured adoption-plan.                                                                                                         |
+| `adopt apply`                      | `--plan <path>`                                                                                   | Apply a previously-scanned adoption plan to the current STYNX repo.                                                                                                                    |
+| `adopt apply-proposed-permissions` | `--plan <path>`                                                                                   | Apply the permission proposals from an adoption scan to `@stynx-nyx/auth` config.                                                                                                      |
+| `adopt link-cognito-users`         | `--mapping <path>`                                                                                | Link foreign-app user identities to Cognito principals.                                                                                                                                |
+| `generate module`                  | `--blueprint <file> --out <directory> [--check]`                                                  | Generate a Nest module and PostgreSQL migration from a validated blueprint; `--check` compares an existing output without writing.                                                     |
 
 The blueprint uses `schemaVersion: "1.0.0"`, a `BP-*` ID, a PascalCase module name,
 an application-owned SQL namespace, and entities with `id` and `tenant_id`
@@ -104,6 +107,16 @@ output directory; use `--check` to detect drift.
 
 Most verbs accept a `--repo-root` flag (defaulting to `process.cwd()`) and a `--db <url>` flag (defaulting to `process.env.DATABASE_URL`). Run `stynx <verb> --help` for the exhaustive list.
 
+### Platform migration directory
+
+`migrate status`, `up`, `down` and `redo` read the platform migrations from the first of:
+
+1. `--migrations-dir <path>` (relative paths resolve against the current directory);
+2. `packages/data/migrations/platform` under the current directory, when it exists (the STYNX monorepo layout);
+3. `migrations/platform` of the `@stynx-nyx/data` package installed for the current directory (resolved like `require` from `<cwd>/package.json`, so a product repository only needs `@stynx-nyx/data` as a dependency).
+
+When none exists the command fails and lists every location it tried. `--database-url` defaults to the `PG*` environment (`PGHOST`, `PGPORT`, `PGUSER`, `PGPASSWORD`, `PGDATABASE`).
+
 ### Environment variables
 
 | Variable                 | Used by               | Description                                             |
@@ -118,7 +131,7 @@ Most verbs accept a `--repo-root` flag (defaulting to `process.cwd()`) and a `--
 ```yaml
 # .github/workflows/migrate.yml
 - name: Apply migrations
-  run: pnpm exec stynx migrate up --db ${{ secrets.DATABASE_URL }}
+  run: pnpm exec stynx migrate up --database-url ${{ secrets.DATABASE_URL }}
 ```
 
 ### Example 2 — adoption scan + apply

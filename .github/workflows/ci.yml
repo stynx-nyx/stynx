@@ -8,9 +8,8 @@ on:
       - 'release/**'
   # No schedule trigger here (ADR-CI-ECONOMY Decision 5.4 / rule
   # no-triple-trigger): the scheduled full re-run lives in audit.yml.
-  # Unit, integration, tier-gate, and build execution run in the signed local
-  # RC closure verified by devai-local-rc-verify.yml (verified-local-rc,
-  # ADR-DEVAI-ADOPTION-0006); audit.yml keeps the weekly remote recalibration.
+  # Unit, integration, tier-gate and build execution run locally through
+  # `pnpm ci:stynx` / `pnpm release:check`; audit.yml keeps a weekly remote run.
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
@@ -23,7 +22,7 @@ env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
   NODE_VERSION: '24'
   PNPM_VERSION: '9.15.0'
-  NODE_AUTH_TOKEN: ${{ secrets.DEVAI_REPO_TOKEN || github.token }}
+  NODE_AUTH_TOKEN: ${{ github.token }}
 
 jobs:
   install:

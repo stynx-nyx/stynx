@@ -1,7 +1,5 @@
 # Operational Readiness
 
-**Authority:** Architect (Constitution Article 6).
-
 This document is the current MVP operations bar for regulated STYNX adopters.
 
 ## Release Artifacts

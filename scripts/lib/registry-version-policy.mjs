@@ -3,14 +3,19 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 export const registryVersionPolicyConstants = Object.freeze({
-  anomalyPolicyPath: 'law/policy/registry-version-anomalies.json',
-  anomalyPolicySha256: 'dc6fbbd33f153b20e470d254f33a9c46aaa6d485743b19c4938c49659aac3ca9',
-  candidate: '3.0.0',
+  anomalyPolicyPath: 'tools/repo-config/release/registry-version-anomalies.json',
+  anomalyPolicySha256: 'a36717cc4245794ffefefae7b596e3791cfb2a5f8385c92fe46eca34fd18690b',
+  candidate: '3.1.0',
   previousCandidate: '1.5.0-rc.2',
-  preflightLatestVersion: '1.6.2',
+  preflightLatestVersion: '3.0.0',
   canonicalMajor: 3,
   packageCount: 47,
-  approvedFirstPublications: Object.freeze([
+  // The three tool packages were first published at 3.0.0 (ADR-RELEASE-0006);
+  // from 3.1.0 on every package has registry history and none may be absent.
+  approvedFirstPublications: Object.freeze([]),
+  // They joined the fixed group at 3.0.0 and never carried the previous
+  // candidate or an rc dist-tag; their history must hold the 3.0.0 baseline.
+  packagesWithoutRcHistory: Object.freeze([
     '@stynx-nyx/eslint-config',
     '@stynx-nyx/migration-linter',
     '@stynx-nyx/tsconfig',
@@ -36,14 +41,14 @@ export function loadRegistryAnomalyPolicy(repoRoot, candidate) {
   try {
     bytes = readFileSync(policyPath);
   } catch {
-    fail('REGISTRY_ANOMALY_POLICY_MISSING', 'the Architect-owned anomaly policy is unavailable');
+    fail('REGISTRY_ANOMALY_POLICY_MISSING', 'the anomaly policy is unavailable');
   }
 
   const digest = createHash('sha256').update(bytes).digest('hex');
   if (digest !== registryVersionPolicyConstants.anomalyPolicySha256) {
     fail(
       'REGISTRY_ANOMALY_POLICY_MODIFIED',
-      'the Architect-owned anomaly policy does not match its approved digest',
+      'the anomaly policy does not match its approved digest',
     );
   }
 
@@ -51,7 +56,7 @@ export function loadRegistryAnomalyPolicy(repoRoot, candidate) {
   try {
     policy = JSON.parse(bytes.toString('utf8'));
   } catch {
-    fail('REGISTRY_ANOMALY_POLICY_MALFORMED', 'the Architect-owned anomaly policy is not JSON');
+    fail('REGISTRY_ANOMALY_POLICY_MALFORMED', 'the anomaly policy is not JSON');
   }
 
   const anomalies = policy.anomalies;
@@ -85,7 +90,7 @@ export function loadRegistryAnomalyPolicy(repoRoot, candidate) {
   ) {
     fail(
       'REGISTRY_ANOMALY_POLICY_UNSUPPORTED',
-      'the anomaly policy does not describe the one exact Architect-approved exception',
+      'the anomaly policy does not describe the one exact approved exception',
     );
   }
 
@@ -105,7 +110,7 @@ export function validateRegistryCensus({
   if (candidate !== registryVersionPolicyConstants.candidate) {
     fail(
       'REGISTRY_CANDIDATE_UNSUPPORTED',
-      `only the Architect-approved ${registryVersionPolicyConstants.candidate} candidate is valid`,
+      `only the approved ${registryVersionPolicyConstants.candidate} candidate is valid`,
     );
   }
   if (
@@ -199,8 +204,8 @@ export function validateRegistryCensus({
 
 function validateCampaignPolicy(policy, packageNames, candidate) {
   const approved = policy?.approved_first_publications;
-  // ADR-RELEASE-0006: the three tool packages joining the fixed group at 3.0.0
-  // are the only approved absences; every other package has registry history.
+  // ADR-RELEASE-0006: the three tool packages joining the fixed group were
+  // first published at 3.0.0; from 3.1.0 no package is an approved absence.
   const expected = [...registryVersionPolicyConstants.approvedFirstPublications];
   if (
     policy?.candidate?.version !== candidate ||
@@ -211,7 +216,7 @@ function validateCampaignPolicy(policy, packageNames, candidate) {
   ) {
     fail(
       'REGISTRY_FIRST_PUBLICATION_POLICY_UNSUPPORTED',
-      'the first-publication policy does not match the exact 47/44/3 roster',
+      'the first-publication policy does not match the exact 47/47/0 roster',
     );
   }
 }
@@ -318,7 +323,14 @@ function validatePackageMetadata(packageName, metadata, candidate, anomaly) {
     }
   }
 
-  if (!Object.hasOwn(metadata.versions, registryVersionPolicyConstants.previousCandidate)) {
+  if (registryVersionPolicyConstants.packagesWithoutRcHistory.includes(packageName)) {
+    if (!Object.hasOwn(metadata.versions, registryVersionPolicyConstants.preflightLatestVersion)) {
+      fail(
+        'REGISTRY_PREFLIGHT_LATEST_MISSING',
+        `${packageName}: preflight latest ${registryVersionPolicyConstants.preflightLatestVersion} is absent from registry history`,
+      );
+    }
+  } else if (!Object.hasOwn(metadata.versions, registryVersionPolicyConstants.previousCandidate)) {
     fail(
       'REGISTRY_PREVIOUS_CANDIDATE_MISSING',
       `${packageName}: previous candidate ${registryVersionPolicyConstants.previousCandidate} is absent from registry history`,

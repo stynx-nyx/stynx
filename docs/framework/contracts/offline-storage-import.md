@@ -1,7 +1,7 @@
 # Closed offline storage and verified import
 
 This is the exact 1.6.0 D6 contract under
-[ADR-MOBILE-OFFLINE-0004](../../../law/adr/ADR-MOBILE-OFFLINE-0004-minor-parity-and-import.md).
+[ADR-MOBILE-OFFLINE-0004](../../adr/ADR-MOBILE-OFFLINE-0004-minor-parity-and-import.md).
 The consumer collects its source and owns its source-to-target mapping. A
 storage pass verifies the installed STYNX contract, not the consumer's product,
 audit chain, provider or original source's truth.
@@ -107,7 +107,7 @@ closed manifest/digest checks.
 
 ## Closed envelope and digest identity
 
-[offline-import.schema.json](../../../law/schemas/offline-import.schema.json)
+[offline-import.schema.json](../schemas/offline-import.schema.json)
 is the closed JSON envelope. Public `OfflineImportManifest`,
 `OfflineImportRecord`, `OfflineImportMapping` and `OfflineArchivedResponse`
 correspond exactly to that schema. All declared row fields are present; actual
@@ -474,7 +474,7 @@ observation is weakened for import support.
 
 ## Prospective 1.6.1 reconciliation history extension
 
-[ADR-MOBILE-OFFLINE-0005 D5](../../../law/adr/ADR-MOBILE-OFFLINE-0005-acceptance-evidence.md#d5--durable-reconciliation-history-v-13)
+[ADR-MOBILE-OFFLINE-0005 D5](../../adr/ADR-MOBILE-OFFLINE-0005-acceptance-evidence.md#d5--durable-reconciliation-history-v-13)
 adds `stynx-offline-import/2`. Its envelope retains the same closed fields and
 digest rules. Version `/1` still admits exactly the original eleven kinds;
 `reconciliations` is refused under `/1`. Version `/2` additionally admits

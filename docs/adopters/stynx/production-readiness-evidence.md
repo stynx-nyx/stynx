@@ -1,7 +1,5 @@
 # Production Readiness Evidence
 
-**Authority:** Architect (Constitution Article 6).
-
 This is the local evidence ledger for the private regulated deployment bar in
 [production-grade-private-regulated.md](production-grade-private-regulated.md).
 It records the commands that must remain first-class gates before STYNX is
@@ -31,7 +29,7 @@ pnpm typecheck
 
 `pnpm security:audit` executes `pnpm audit --prod` with JSON output and applies
 the existing workspace policy at every severity. The narrow, expiring
-[ADR-SECURITY-AUDIT-0001 exceptions](../../../law/adr/2026-10-04-workspace-audit-exception.md)
+[ADR-SECURITY-AUDIT-0001 exceptions](../../adr/2026-10-04-workspace-audit-exception.md)
 are logged separately. A successful wrapper exit means there are no unaccepted
 findings; an accepted exception does not establish a zero-finding audit PASS.
 

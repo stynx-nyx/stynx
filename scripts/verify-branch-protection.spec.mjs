@@ -41,7 +41,7 @@ test('reports scalar, review, strictness, and context drift', () => {
   const live = liveMatchingDeclaration();
   live.enforce_admins.enabled = false;
   live.required_pull_request_reviews = null;
-  live.required_status_checks = { strict: false, contexts: ['lint', 'verified-local-rc'] };
+  live.required_status_checks = { strict: false, contexts: ['lint', 'retired-check'] };
 
   assert.deepEqual(compareBranchProtection(declared, live), [
     { path: 'enforce_admins', declared: true, live: false },
@@ -54,7 +54,7 @@ test('reports scalar, review, strictness, and context drift', () => {
     {
       path: 'required_status_checks.contexts',
       declaredOnly: ['build'],
-      liveOnly: ['verified-local-rc'],
+      liveOnly: ['retired-check'],
     },
   ]);
 });

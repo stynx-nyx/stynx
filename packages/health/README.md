@@ -75,6 +75,9 @@ curl http://app:3000/readiness
 | `GET`  | `/info`      | bearer + `info:read` (if guarded) | App info (version, commit).                              |
 | `GET`  | `/metrics`   | bearer + `info:read` (if enabled) | Prometheus-style metrics.                                |
 
+Liveness and readiness probes (`GET`/`HEAD` `/healthz`, `/readyz`) may omit
+`X-Request-Id` (D-072); every other route still requires it.
+
 ### Types / Interfaces
 
 | Export               | Description                                                                  |
@@ -92,6 +95,18 @@ curl http://app:3000/readiness
 | `exposeInfo`         | `boolean`       | `false` | Mount `/info`.     |
 | `exposeMetrics`      | `boolean`       | `false` | Mount `/metrics`.  |
 | `readinessTimeoutMs` | `number`        | `2_000` | Per-check timeout. |
+
+`readinessDetails` (`'expose' | 'omit'`, default `'expose'`) selects the body of a
+failing `/readyz`. `'expose'` returns the full readiness result (`status`, `info`,
+`error`, `details`), including each dependency's error message. `'omit'` returns
+the fixed body `{ "status": "error" }` with the same 503 status; successful
+readiness responses are unchanged. `/healthz` and `/readyz` are public
+(`STYNX_PUBLIC_ROUTE`), so set `readinessDetails: 'omit'` on any deployment
+where unauthenticated callers can reach `/readyz`:
+
+```ts
+StynxHealthModule.forRoot({ pgCheck, readinessDetails: 'omit' });
+```
 
 ## Examples
 
@@ -135,6 +150,7 @@ StynxHealthModule.forRoot({ exposeInfo: true });
 
 - **Slow check blocks readiness rollouts** — keep checks under 500ms. Use `readinessTimeoutMs` to bound.
 - **Mixing liveness + readiness semantics** — liveness should NOT check downstream deps; readiness should. Don't put a DB check on liveness or your pod gets restarted when the DB hiccups.
+- **Leaking dependency errors from a public `/readyz`** — the default 503 body carries each failing check's error message. Set `readinessDetails: 'omit'` when `/readyz` is reachable without a token.
 - **Exposing `/metrics` without auth** in a public service — leaks operational data. Use `InfoGuard`.
 
 ## Related packages

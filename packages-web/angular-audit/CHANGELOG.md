@@ -1,5 +1,18 @@
 # @stynx-nyx/angular-audit
 
+## 3.1.0
+
+### Patch Changes
+
+- b8d6cfd: Require the patched Zod 4.6.6 runtime in packages that depend on Zod and refresh the fixed package group with the dependency security remediation. Update workspace dependency overrides within their existing majors for body-parser, fast-uri, multer, serialize-javascript, and undici.
+- Updated dependencies [b8d6cfd]
+- Updated dependencies [aa3ea03]
+  - @stynx-nyx/angular@3.1.0
+  - @stynx-nyx/angular-auth@3.1.0
+  - @stynx-nyx/angular-i18n@3.1.0
+  - @stynx-nyx/angular-ui@3.1.0
+  - @stynx-nyx/sdk@3.1.0
+
 ## 3.0.0
 
 ### Patch Changes

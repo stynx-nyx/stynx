@@ -1,8 +1,5 @@
 # release-prep-not-applicable
 
-**Authority:** Architect (Constitution Article 6). Workflow edits need an Owner
-`FORBID-CI-WITHOUT-ADR` receipt for the exact commit.
-
 Reference page for `.github/workflows/release-prep-not-applicable.yml`
 ("STYNX Release Prep (not applicable)").
 

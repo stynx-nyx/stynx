@@ -22,5 +22,6 @@ export * from './redis-permission-cache-backend.js';
 export * from './session-claims-resolver.js';
 export * from './stynx-auth.guard.js';
 export * from './stynx-jwt.validator.js';
+export * from './tenant-directory.js';
 export * from './tokens.js';
 export * from './types.js';

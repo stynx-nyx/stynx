@@ -3,7 +3,7 @@ import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 /**
- * The six read-only check entry points (D-057; DEVAI v3 08 B.9, B.16, B.17, B.19, B.20).
+ * The six read-only check entry points (D-057).
  * Each reads a consumer root (the working directory), never writes, and returns one report:
  * exit 0 PASS, 1 a demonstrated violation (FAIL), 2 could not run or observe (UNKNOWN).
  */
@@ -47,7 +47,7 @@ export interface CheckOptions {
   strict?: boolean;
 }
 
-/** Template layout (DEVAI v3 02 §1): module APIs and apps. */
+/** Default template layout: module APIs and apps. */
 export const defaultRouteRoots = 'domain/*/api/src,apps/*/src';
 export const defaultDdlRoots = 'database/ddl';
 

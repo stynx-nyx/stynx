@@ -36,7 +36,14 @@ for (const packageName of criticalPackages) {
     ? readdirSync(testDir).filter((entry) => entry.endsWith('.spec.ts')).length
     : 0;
 
-  if (packageJson.scripts?.test !== 'vitest run --config ./vitest.config.ts') {
+  // 6758c18d bounded ordinary unit scheduling with --maxWorkers=1; both forms
+  // stay deterministic (one config, no watch mode).
+  if (
+    ![
+      'vitest run --config ./vitest.config.ts',
+      'vitest run --maxWorkers=1 --config ./vitest.config.ts',
+    ].includes(packageJson.scripts?.test)
+  ) {
     failures.push(`${packageName}: missing deterministic vitest test script`);
   }
   if (!existsSync(join(packageDir, 'vitest.config.ts'))) {

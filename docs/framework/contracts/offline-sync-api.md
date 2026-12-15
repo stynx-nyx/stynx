@@ -2,7 +2,7 @@
 
 ## STYNX 1.6.0 durable upgrade contract
 
-[ADR-MOBILE-OFFLINE-0004](../../../law/adr/ADR-MOBILE-OFFLINE-0004-minor-parity-and-import.md)
+[ADR-MOBILE-OFFLINE-0004](../../adr/ADR-MOBILE-OFFLINE-0004-minor-parity-and-import.md)
 amends only the named initial-state, minor numbering and import restrictions.
 The accepted contract requires the following independently verified behavior;
 it is not a claim that a consumer database or provider has already passed.
@@ -308,7 +308,7 @@ key, method and path. Its additive operations are
 `OfflineSyncPolicyResolver`, `OfflineSyncItemApplier`, `OfflineSyncEventPort`,
 `OfflineSyncConcurrencyDetector`, `OfflineSyncHandoffPort`, and
 `OfflineSyncConflictResolver`. Their exact TypeScript signatures, input/result and injection shape are fixed in the
-[CTG9 OFS contract](../../../work/rounds/R-0002/ctg9-ofs-contract.md). These are specified
+CTG9 OFS contract (removed; see git history). These are specified
 symbols until the package implementation and public API baseline prove them.
 
 The trusted tenant and audit actor come from request context. An agent resolver can supply a
@@ -703,7 +703,7 @@ database access, but it cannot independently prove the client's posture claim.
 
 ### Current 1.6.1 candidate implementation verification map
 
-[ADR-MOBILE-OFFLINE-0005](../../../law/adr/ADR-MOBILE-OFFLINE-0005-acceptance-evidence.md)
+[ADR-MOBILE-OFFLINE-0005](../../adr/ADR-MOBILE-OFFLINE-0005-acceptance-evidence.md)
 is implemented in the current candidate. This map supplements the preserved
 published 1.6.0 observation above; it does not establish final 1.6.1 publication
 or DETRAN acceptance. Legacy closed responses retain their exact recorded bytes,
@@ -771,7 +771,7 @@ its identity/actions without replacing consumer context fields. Platform errors
 and invalid domain context bypass this classifier. Invalid, asynchronous or
 throwing classification becomes retryable `OFFLINE_SYNC_DOMAIN_OUTCOME_INVALID`.
 The precise validation, rollback and import boundaries remain in
-[ADR-MOBILE-OFFLINE-0005 D1.1](../../../law/adr/ADR-MOBILE-OFFLINE-0005-acceptance-evidence.md#d11--optional-consumer-domain-outcome-classification).
+[ADR-MOBILE-OFFLINE-0005 D1.1](../../adr/ADR-MOBILE-OFFLINE-0005-acceptance-evidence.md#d11--optional-consumer-domain-outcome-classification).
 
 Independent D1.1 witnesses supplement the V-04 row above:
 

@@ -10,7 +10,7 @@ It owns durable message state, concurrent claiming, retry scheduling, an HTTP di
 
 What it does not do: it does not expose HTTP routes, it does not run a scheduler, it does not recompute the ACK HMAC (the caller verifies and asserts the result), and it performs no permission check on the tenant read and retry ports beyond tenant isolation.
 
-The normative contract is `docs/framework/contracts/outbox-api.md`. The decisions are `law/adr/ADR-OUTBOX-0001-transactional-outbox-promotion.md` (legacy mode) and `law/adr/ADR-OUTBOX-0002-event-log-and-delivery.md` (event log and delivery).
+The normative contract is `docs/framework/contracts/outbox-api.md`. The decisions are `docs/adr/ADR-OUTBOX-0001-transactional-outbox-promotion.md` (legacy mode) and `docs/adr/ADR-OUTBOX-0002-event-log-and-delivery.md` (event log and delivery).
 
 ## Audience
 

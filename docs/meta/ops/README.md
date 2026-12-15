@@ -1,7 +1,5 @@
 # Operations
 
-**Authority:** Architect (Constitution Article 6).
-
 Operator-facing runbooks and recovery procedures for the STYNX reference deployment.
 
 ## Runbooks

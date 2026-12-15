@@ -1,8 +1,5 @@
 # reusable-typecheck
 
-**Authority:** Architect (Constitution Article 6). Workflow edits need an Owner
-`FORBID-CI-WITHOUT-ADR` receipt for the exact commit.
-
 Reference page for `.github/workflows/reusable-typecheck.yml`
 ("reusable-typecheck").
 
@@ -18,7 +15,7 @@ Reusable workspace typecheck called by other workflows.
 
 ## Credentials
 
-Secret `DEVAI_REPO_TOKEN`.
+The workflow `GITHUB_TOKEN` (GitHub Packages read).
 
 ## Notes
 

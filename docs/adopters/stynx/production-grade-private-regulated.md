@@ -1,7 +1,5 @@
 # Production-Grade Private Regulated Deployment
 
-**Authority:** Architect (Constitution Article 6).
-
 For STYNX readiness work, **production-grade** means credible for a **private
 regulated deployment**. This is stricter than "MVP demo ready": the framework
 must provide enforceable contracts, tenant isolation evidence, release controls,

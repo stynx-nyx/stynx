@@ -259,7 +259,7 @@ const claimed = await worker.tick();
 - [`@stynx-nyx/data`](/docs/packages/data/) — provides `Database`, the system and request context wrappers the repository uses, and the platform migrations that create the job tables.
 - [`@stynx-nyx/notifications`](/docs/packages/notifications/) — exposes a dispatch port that a host poller or job handler can invoke; it does not depend on this package.
 
-Contracts and decisions: `docs/framework/contracts/jobs-api.md`, `docs/framework/contracts/jobs-actor-timezone-1.5.md`, `docs/framework/contracts/jobs-ctg4-sparse-and-poison-schedules.md`, `law/adr/ADR-JOBS-0001-postgres-scheduler-worker.md` and `law/adr/ADR-JOBS-0002-actor-tenant-local-clock.md`.
+Contracts and decisions: `docs/framework/contracts/jobs-api.md`, `docs/framework/contracts/jobs-actor-timezone-1.5.md`, `docs/framework/contracts/jobs-ctg4-sparse-and-poison-schedules.md`, `docs/adr/ADR-JOBS-0001-postgres-scheduler-worker.md` and `docs/adr/ADR-JOBS-0002-actor-tenant-local-clock.md`.
 
 <!-- stynx:generated-dependencies:start -->
 

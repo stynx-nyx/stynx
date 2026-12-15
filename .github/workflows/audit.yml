@@ -2,12 +2,12 @@ name: STYNX Weekly Audit
 
 # ADR-CI-ECONOMY Decision 4 — the scheduled full remote audit.
 #
-# The per-PR pipeline (ci.yml) may skip heavy tiers when trusted local
-# evidence covers the commit. This workflow is the periodic recalibration
-# of that inference: once a week (plus on-demand via workflow_dispatch) it
-# re-runs the FULL heavy matrix remotely, for real, with evidence mode
-# always executed by the applicable job. It also carries the macOS
-# build leg, which is banned from the pull_request hot path (Decision 5.1).
+# Pull-request CI (ci.yml) runs static checks only; unit, integration and
+# build tiers run locally through `pnpm ci:stynx` / `pnpm release:check`.
+# Once a week (plus on demand via workflow_dispatch) this workflow runs
+# `pnpm ci:stynx:remote-full` remotely, plus the database and integration
+# jobs. It also carries the macOS build leg, which is banned from the
+# pull_request hot path (Decision 5.1).
 #
 # Quiescence guard (Decision 4): if no new commits landed on the audited
 # branch since the last successful audit, the scheduled run exits green
@@ -34,7 +34,7 @@ env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
   NODE_VERSION: '24'
   PNPM_VERSION: '9.15.0'
-  NODE_AUTH_TOKEN: ${{ secrets.DEVAI_REPO_TOKEN || github.token }}
+  NODE_AUTH_TOKEN: ${{ github.token }}
 
 jobs:
   preflight:
@@ -67,7 +67,8 @@ jobs:
 
   audit-tier-gate:
     name: audit-tier-gate
-    runs-on: ubuntu-latest
+    # Playwright has no chromium build for the ubuntu-latest (26.04) image yet.
+    runs-on: ubuntu-24.04
     needs: preflight
     if: ${{ needs.preflight.outputs.run_audit == 'true' }}
     services:
@@ -115,7 +116,7 @@ jobs:
         run: pnpm --filter @stynx-nyx/pdf exec playwright install --with-deps chromium
       - name: Prepare migrated template database (ADR-CI-ECONOMY Decision 6a)
         run: node scripts/ci-local/prepare-int-template.mjs --github-env "$GITHUB_ENV"
-      - name: Run comprehensive test gate (evidence ignored)
+      - name: Run comprehensive test gate
         run: pnpm ci:stynx:remote-full
 
   audit-integration:

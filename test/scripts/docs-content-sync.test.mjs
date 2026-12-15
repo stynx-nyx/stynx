@@ -25,12 +25,12 @@ function fixture() {
   const script = join(root, 'docs/site/scripts/sync-content.mjs');
   mkdirSync(dirname(script), { recursive: true });
   copyFileSync(join(repoRoot, 'docs/site/scripts/sync-content.mjs'), script);
-  for (const path of ['packages', 'packages-web', 'tools', 'law/adr', 'docs/performance']) {
+  for (const path of ['packages', 'packages-web', 'tools', 'docs/adr', 'docs/performance']) {
     mkdirSync(join(root, path), { recursive: true });
   }
   writeFileSync(
-    join(root, 'law/adr/performance-contract.md'),
-    '# Performance contract\n\n[Required endpoints](../../docs/performance/http-endpoint-slos.md#required-endpoints)\n\n[Whole contract](../../docs/performance/http-endpoint-slos.md)\n',
+    join(root, 'docs/adr/performance-contract.md'),
+    '# Performance contract\n\n[Required endpoints](../performance/http-endpoint-slos.md#required-endpoints)\n\n[Whole contract](../performance/http-endpoint-slos.md)\n',
   );
   writeFileSync(
     join(root, 'docs/performance/http-endpoint-slos.md'),
@@ -122,7 +122,7 @@ test('removed performance source cannot survive as a stale mirror or pass strict
 test('content sync preserves an unresolved anchor so strict checking can refuse it', async () => {
   const owned = fixture();
   try {
-    const source = join(owned.root, 'law/adr/performance-contract.md');
+    const source = join(owned.root, 'docs/adr/performance-contract.md');
     writeFileSync(
       source,
       readFileSync(source, 'utf8').replace('#required-endpoints', '#missing-proof'),

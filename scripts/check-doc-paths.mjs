@@ -72,8 +72,9 @@ import { dirname, join, posix, resolve } from 'node:path';
 
 // First path segments that mark an inline code span as a repository path.
 // The list holds the current top-level trees plus the retired ones
-// (`backend`, `frontend`, `bootstrap`, `apps`, `align`) so that citations of
-// removed trees are still recognized as paths and reported.
+// (`backend`, `frontend`, `bootstrap`, `apps`, `align`, and the DEVAI-era
+// `.devai`, `law`, `product`, `record`, `work`) so that citations of removed
+// trees are still recognized as paths and reported.
 export const PATH_ROOTS = [
   '.devai',
   '.github',
@@ -101,12 +102,8 @@ export const PATH_ROOTS = [
 
 // Historical records: excluded as citing files. Every entry needs a reason.
 export const HISTORICAL_RECORDS = [
-  { glob: 'law/adr/**', reason: 'ADRs are immutable decision records of their date' },
-  { glob: 'work/**', reason: 'round and campaign work records' },
-  { glob: '.devai/**', reason: 'pinned or materialized DEVAI content, never hand-edited' },
-  { glob: 'record/**', reason: 'machine-written proofs and derived records' },
+  { glob: 'docs/adr/**', reason: 'ADRs are immutable decision records of their date' },
   { glob: 'docs/meta/migration/**', reason: 'dated migration records' },
-  { glob: 'MUTATION_AUDIT_2026-05-19.md', reason: 'dated audit report' },
   { glob: '**/CHANGELOG.md', reason: 'release history; entries describe the tree at release time' },
   { glob: 'docs/meta/rfcs/**', reason: 'RFCs are proposals of their date, like ADRs' },
   { glob: 'docs/meta/ops/release-dry-run-2026-06.md', reason: 'dated dry-run report (R19 W03)' },
@@ -455,13 +452,13 @@ function selfTest() {
       'packages/data/README.md',
       'Local `docs/usage.md` resolves from the package root; `docs/nope.md` does not.',
     );
-    write('law/adr/ADR-0001.md', 'Historical `backend/src/core` stays.');
+    write('docs/adr/ADR-0001.md', 'Historical `backend/src/core` stays.');
     write('packages/data/CHANGELOG.md', 'Old `apps/reference-backend/x`.');
     const files = [
       'docs/site/src/pages/index.mdx',
       'docs/guide/page.md',
       'packages/data/README.md',
-      'law/adr/ADR-0001.md',
+      'docs/adr/ADR-0001.md',
       'packages/data/CHANGELOG.md',
     ];
     const result = checkRepository(root, files, { historicalCitations: [] });
@@ -494,7 +491,7 @@ function selfTest() {
     expect('stale waiver', staleWaiver.staleWaivers.length, 1);
     expect(
       'historical',
-      [isHistoricalRecord('law/adr/x/y.md'), isHistoricalRecord('docs/law/adr.md')],
+      [isHistoricalRecord('docs/adr/x/y.md'), isHistoricalRecord('docs/law/adr.md')],
       [true, false],
     );
   } finally {

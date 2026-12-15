@@ -293,7 +293,7 @@ await offlineSync.resolveConflict(conflict.conflictId, { resolution: 'server-win
 - [`@stynx-nyx/core`](/docs/packages/core/) — `RequestContext`, the source of the trusted tenant and actor.
 - [`@stynx-nyx/data`](/docs/packages/data/) — `Database` and `Transaction`, used by the PostgreSQL store and passed to the CTG9 ports.
 
-Contract and decisions: `docs/framework/contracts/offline-sync-api.md`, `law/adr/ADR-MOBILE-OFFLINE-0001-teat-promotion.md`, `law/adr/ADR-MOBILE-OFFLINE-0002-sync-parity.md` and `law/adr/ADR-MOBILE-OFFLINE-0003-queue-states-and-consumer-storage.md`.
+Contract and decisions: `docs/framework/contracts/offline-sync-api.md`, `docs/adr/ADR-MOBILE-OFFLINE-0001-teat-promotion.md`, `docs/adr/ADR-MOBILE-OFFLINE-0002-sync-parity.md` and `docs/adr/ADR-MOBILE-OFFLINE-0003-queue-states-and-consumer-storage.md`.
 
 <!-- stynx:generated-dependencies:start -->
 

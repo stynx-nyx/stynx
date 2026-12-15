@@ -10,7 +10,7 @@ Worklist composes with [`@stynx-nyx/flow`](/docs/packages/flow/); it does not re
 
 What it does not do: it does not expose HTTP routes, it does not grant eligibility (worker state records availability, not access), it does not embed a holiday catalog, and it has no hard dependency on a jobs, outbox or notifications package. The scheduler, business calendar and event sink are host-supplied ports.
 
-See `docs/framework/contracts/worklist-api.md` and `law/adr/ADR-WORKLIST-0001-flow-boundary-distribution-sla.md` for the contract and boundary decision.
+See `docs/framework/contracts/worklist-api.md` and `docs/adr/ADR-WORKLIST-0001-flow-boundary-distribution-sla.md` for the contract and boundary decision.
 
 ## Audience
 

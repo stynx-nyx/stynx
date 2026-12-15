@@ -1,6 +1,6 @@
 # Tenancy and request context contract for STYNX 1.5
 
-**Authority:** Architect, `INV-TENANCY-001`. **Requirements:** UPS-TEN-01…06 (all MUST under OD-S15-01). This is the implementation reference for `@stynx-nyx/core`, `contracts`, `auth`, `backend`, and `tenancy`. Existing source at 1.4.0 does not yet satisfy this contract.
+**Invariant:** `INV-TENANCY-001`. **Requirements:** UPS-TEN-01…06 (all MUST under OD-S15-01). This is the implementation reference for `@stynx-nyx/core`, `contracts`, `auth`, `backend`, and `tenancy`. Existing source at 1.4.0 does not yet satisfy this contract.
 
 ## Requirements
 

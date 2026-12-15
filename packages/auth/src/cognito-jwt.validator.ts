@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { STYNX_AUTH_OPTIONS } from './tokens.js';
-import { headerToString } from './utils.js';
+import { acceptedAudiences, headerToString } from './utils.js';
 import type { CognitoAccessTokenClaims, ResolvedStynxAuthModuleOptions } from './types.js';
 
 export const joseLoader = {
@@ -26,7 +26,15 @@ export class CognitoJwtValidator {
     );
     const verification = await jwtVerify(token, jwks, {
       issuer: options.issuer,
-      ...(options.audience ? { audience: options.audience } : {}),
+      // jose accepts a string or a list and admits a token whose `aud` names any entry.
+      ...(options.audience
+        ? {
+            audience:
+              typeof options.audience === 'string'
+                ? options.audience
+                : [...(acceptedAudiences(options.audience, 'cognito.audience') as readonly string[])],
+          }
+        : {}),
     });
     const payload = verification.payload as Record<string, unknown>;
     const tokenUse = typeof payload.token_use === 'string' ? payload.token_use : undefined;

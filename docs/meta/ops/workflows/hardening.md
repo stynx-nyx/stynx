@@ -1,8 +1,5 @@
 # hardening
 
-**Authority:** Architect (Constitution Article 6). Workflow edits need an Owner
-`FORBID-CI-WITHOUT-ADR` receipt for the exact commit.
-
 Reference page for `.github/workflows/hardening.yml`
 ("Hardening").
 
@@ -18,7 +15,7 @@ Weekly cron (Monday 04:00 UTC) and manual dispatch.
 
 ## Credentials
 
-Secret `DEVAI_REPO_TOKEN`.
+The workflow `GITHUB_TOKEN` (GitHub Packages read).
 
 ## Notes
 
@@ -29,7 +26,7 @@ does not cancel an active hardening measurement.
 
 The upload scenario sets `STYNX_K6_STORAGE_PRESIGN_P99_MS=50`, retaining
 the existing accepted limit `storage_presign_duration_ms` p99 < 50 ms and
-the scenario default. See [ADR-PERF-0001](../../../../law/adr/2026-10-10-http-performance-evidence.md).
+the scenario default.
 A historical run configured with 500 ms does not prove the 50 ms limit.
 This component threshold remains part of the existing scenario gates; it
 does not establish complete protected-endpoint p50/p95 coverage.

@@ -154,7 +154,7 @@ ADR-MOBILE-OFFLINE-0004 define atomicity, key/hash identity, numbering and repla
 ## Signature and governance evidence
 
 The minimal LTA and profile-set boundary remains
-[ADR-SIGNATURE-0002](../../../law/adr/ADR-SIGNATURE-0002-minimal-lta-and-profile-sets.md).
+[ADR-SIGNATURE-0002](../../adr/ADR-SIGNATURE-0002-minimal-lta-and-profile-sets.md).
 Configure explicit `archiveTsaTrustAnchorsPem` and a genuine B-LTA readiness
 artifact for each required production profile; general or signature-TSA anchors
 are not an archive fallback. Handle additive verified `archiveAt` and `lta: true`
@@ -165,9 +165,4 @@ Do not promote a B-LT challenge or an anchor configuration into LTA readiness.
 Actual provider compatibility must be independently demonstrated by the consuming
 application; local test PKI or mocked provider responses are not that approval.
 
-Repositories adopting DEVAI 2.4.0 wait for its independently verified published
-package, then bind its policy inputs through the pinned registered CLI. Generated
-configuration is not edited by hand. Preserve all prior sensor readings and
-chain prefixes; new readings establish a new observation without relabeling the
-historical 1.5.7 RED scorecard. Tests, thresholds and the two existing N/A cells
-are not relaxed to meet the campaign's machine target.
+Tests and thresholds are not relaxed to meet a release target.

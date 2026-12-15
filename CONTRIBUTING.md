@@ -3,16 +3,29 @@
 STYNX uses Conventional Commit subjects for local commits and pull request
 titles, for example `fix(repo): close migration gate`.
 
-Run the normal hooks and CI gates before asking for review:
+Unit, integration and build verification runs locally; pull-request CI runs no
+test jobs. Run the full local gate before asking for review:
 
 ```bash
-pnpm lint
-pnpm typecheck
-pnpm -r --if-present test --silent
+pnpm ci:stynx
 ```
+
+Every step of `ci:stynx` is also a script of its own (for example `pnpm lint`,
+`pnpm typecheck`, `pnpm test`, `pnpm test:int`); run the individual script while
+you iterate. Before a release, run `pnpm release:check`.
 
 The authoritative parser is `tools/repo-config/commitlint.config.cjs`; the PR
 title workflow pipes the title through that same config.
+
+## Changesets and package READMEs
+
+- A change to a published `@stynx-nyx/*` package needs a changeset
+  (`pnpm changeset`). The packages version together as one fixed group.
+- Dependency bumps to publishable packages also need `pnpm package-readmes:write`,
+  which regenerates the dependency section of each package README.
+- A change to a package's emitted declarations needs
+  `pnpm api:baselines:write` once you have confirmed the change is intended.
+- Decisions with lasting effect get an ADR in `docs/adr/`.
 
 ## Hook Policy
 

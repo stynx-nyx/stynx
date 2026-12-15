@@ -11,21 +11,62 @@ const key = (operation) => `${operation.method.toUpperCase()} ${operation.path}`
 const identity = (operation) =>
   `${operation.source}:${operation.controller}.${operation.handler}:${key(operation)}`;
 
-/** Read the Architect registry; source discovery remains the population authority. */
-export function bindHttpApiCompositions(repoRoot, operations) {
-  const policyPath = resolve(repoRoot, 'law/policy/http-api-compositions.json');
+export const DEFAULT_COMPOSITIONS_PATH = 'docs/framework/contracts/http-api-compositions.json';
+export const DEFAULT_COMPOSITIONS_SCHEMA_PATH =
+  'docs/framework/schemas/http-api-compositions.schema.json';
+// Read when the default registry is absent, so repositories that still keep the
+// registry at its former location retain their composition checks.
+export const LEGACY_COMPOSITIONS_PATH = 'law/policy/http-api-compositions.json';
+export const LEGACY_COMPOSITIONS_SCHEMA_PATH = 'law/schemas/http-api-compositions.schema.json';
+
+/**
+ * Locate the composition registry and its schema. An explicit
+ * `apiCoverage.compositionsPath` wins; otherwise the default path, then the
+ * legacy path. The schema sits beside the registry location that was chosen.
+ */
+export function resolveHttpApiCompositionPaths(repoRoot, options = {}) {
+  const exists = (path) => existsSync(resolve(repoRoot, path));
+  if (options.compositionsPath) {
+    const schemaPath =
+      options.compositionsSchemaPath ??
+      [DEFAULT_COMPOSITIONS_SCHEMA_PATH, LEGACY_COMPOSITIONS_SCHEMA_PATH].find(exists) ??
+      DEFAULT_COMPOSITIONS_SCHEMA_PATH;
+    return { policyPath: options.compositionsPath, schemaPath, configured: true };
+  }
+  if (!exists(DEFAULT_COMPOSITIONS_PATH) && exists(LEGACY_COMPOSITIONS_PATH))
+    return {
+      policyPath: LEGACY_COMPOSITIONS_PATH,
+      schemaPath: options.compositionsSchemaPath ?? LEGACY_COMPOSITIONS_SCHEMA_PATH,
+      configured: false,
+    };
+  return {
+    policyPath: DEFAULT_COMPOSITIONS_PATH,
+    schemaPath: options.compositionsSchemaPath ?? DEFAULT_COMPOSITIONS_SCHEMA_PATH,
+    configured: false,
+  };
+}
+
+/** Read the composition registry; source discovery remains the population authority. */
+export function bindHttpApiCompositions(repoRoot, operations, options = {}) {
+  const paths = resolveHttpApiCompositionPaths(repoRoot, options);
+  const policyPath = resolve(repoRoot, paths.policyPath);
   const policy = existsSync(policyPath) ? JSON.parse(readFileSync(policyPath, 'utf8')) : null;
   if (!policy) {
+    // A configured registry, or a schema without its registry, means the
+    // repository opted in: a missing registry is a refusal, not an empty one.
     if (
-      existsSync(resolve(repoRoot, 'law/constitution.md')) ||
-      existsSync(resolve(repoRoot, 'law/schemas/http-api-compositions.schema.json'))
+      paths.configured ||
+      [paths.schemaPath, DEFAULT_COMPOSITIONS_SCHEMA_PATH, LEGACY_COMPOSITIONS_SCHEMA_PATH].some(
+        (path) => existsSync(resolve(repoRoot, path)),
+      )
     )
-      throw new Error('Governed API composition policy is missing');
+      throw new Error(`API composition policy is missing: ${paths.policyPath}`);
     return project(operations, [], [], []);
   }
-  const schema = JSON.parse(
-    readFileSync(resolve(repoRoot, 'law/schemas/http-api-compositions.schema.json'), 'utf8'),
-  );
+  const schemaPath = resolve(repoRoot, paths.schemaPath);
+  if (!existsSync(schemaPath))
+    throw new Error(`API composition schema is missing: ${paths.schemaPath}`);
+  const schema = JSON.parse(readFileSync(schemaPath, 'utf8'));
   validate(policy, schema, schema, 'http-api-compositions');
   const baseline = policy.compatibilityBaseline;
   const historical = (path) =>

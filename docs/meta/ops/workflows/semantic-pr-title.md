@@ -1,8 +1,5 @@
 # semantic-pr-title
 
-**Authority:** Architect (Constitution Article 6). Workflow edits need an Owner
-`FORBID-CI-WITHOUT-ADR` receipt for the exact commit.
-
 Reference page for `.github/workflows/semantic-pr-title.yml`
 ("Semantic PR Title").
 
@@ -18,7 +15,7 @@ Pull requests.
 
 ## Credentials
 
-Secret `DEVAI_REPO_TOKEN`.
+The workflow `GITHUB_TOKEN` (GitHub Packages read).
 
 ## Notes
 

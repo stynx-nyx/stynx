@@ -33,9 +33,9 @@ behavior is independently proven from these focused guards.
 
 ## Maintenance and acceptance
 
-[ADR-SECURITY-FORK-0001](../../law/adr/2026-10-10-maintained-braces-security-fork.md)
-assigns Engineer source maintenance, Inspector independent installed behavior
-regressions and Auditor independent review. Acceptance remains pending until
+[ADR-SECURITY-FORK-0001](../../docs/adr/2026-10-10-maintained-braces-security-fork.md)
+assigns source maintenance to the STYNX repository, with independent installed
+behavior regressions and an independent review for each change. Acceptance remains pending until
 actual source hashes, execution and review are recorded. Required regressions
 retain private/no-cache/no-store, max-stale, shared proxy-revalidate/s-maxage,
 stale-while-revalidate/stale-if-error, mismatch, Set-Cookie/Vary and legitimate

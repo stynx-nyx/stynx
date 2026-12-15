@@ -1,7 +1,5 @@
 # Security
 
-**Authority:** Architect (Constitution Article 6).
-
 This directory is the security-specification substrate for stynx. It links the
 framework's threat model, security invariants, package responsibilities, and
 operator runbooks.

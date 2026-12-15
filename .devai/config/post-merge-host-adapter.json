@@ -1,8 +1,0 @@
-{
-  "schemaVersion": "2.0.0",
-  "adapter_id": "post-merge-host-adapter",
-  "adapter_kind": "installed-checkout",
-  "required": true,
-  "local_state": "git-dir",
-  "bind_command": "devai init bind --target . --host-adapter post-merge --as-role architect --write"
-}

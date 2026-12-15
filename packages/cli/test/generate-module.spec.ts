@@ -179,7 +179,7 @@ describe('stynx generate module command [INV-CLI-001]', () => {
     expect(observed.sort()).toEqual(['ops.example_record.get', 'ops.example_record.list']);
     expect(new Set(observed).size).toBe(observed.length);
     expect(source).not.toMatch(/STYNX_PUBLIC_ROUTE|@Public\b|@PublicTenantRoute\b/);
-    const allowlist = JSON.parse(readFileSync(resolve(__dirname, '../../../law/invariants/RBAC-001-allowlist.json'), 'utf8')) as {
+    const allowlist = JSON.parse(readFileSync(resolve(__dirname, '../../../docs/framework/arch/invariants/RBAC-001-allowlist.json'), 'utf8')) as {
       entries: Array<{ path: string }>;
     };
     expect(allowlist.entries.some((entry) => entry.path === '/v1/example-records')).toBe(false);

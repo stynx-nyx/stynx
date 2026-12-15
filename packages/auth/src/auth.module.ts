@@ -1,6 +1,7 @@
 import { type DynamicModule, Module } from '@nestjs/common';
 import { APP_INTERCEPTOR } from '@nestjs/core';
 import { StynxCoreModule } from '@stynx-nyx/core';
+import { Database } from '@stynx-nyx/data';
 import { STYNX_SESSION_CLAIMS_RESOLVER } from '@stynx-nyx/sessions';
 import { z } from 'zod';
 import { ActorContextInterceptor } from './actor-context.interceptor.js';
@@ -17,6 +18,7 @@ import { StynxAuthGuard } from './stynx-auth.guard.js';
 import { PublicTenantBootstrap } from './public-tenant-bootstrap.js';
 import { StynxSessionClaimsResolver } from './session-claims-resolver.js';
 import { StynxJwtValidator } from './stynx-jwt.validator.js';
+import { DatabaseTenantDirectory, STYNX_TENANT_DIRECTORY, type TenantDirectory } from './tenant-directory.js';
 import { STYNX_AUTH_OPTIONS, STYNX_PERMISSION_CACHE_BACKEND } from './tokens.js';
 import { resolveAuthOptions, type StynxAuthModuleOptions } from './types.js';
 
@@ -51,6 +53,16 @@ export class StynxAuthModule {
           useFactory: (backend: RedisPermissionCacheBackend) => (resolved.redis ? backend : null),
           inject: [RedisPermissionCacheBackend],
         },
+        {
+          provide: STYNX_TENANT_DIRECTORY,
+          useFactory: (database?: Database): TenantDirectory | null =>
+            options.tenantDirectory !== undefined
+              ? options.tenantDirectory
+              : database
+                ? new DatabaseTenantDirectory(database)
+                : null,
+          inject: [{ token: Database, optional: true }],
+        },
         CognitoJwtValidator,
         StynxJwtValidator,
         PermissionCacheMetrics,
@@ -70,6 +82,7 @@ export class StynxAuthModule {
       exports: [
         STYNX_AUTH_OPTIONS,
         STYNX_PERMISSION_CACHE_BACKEND,
+        STYNX_TENANT_DIRECTORY,
         CognitoJwtValidator,
         StynxJwtValidator,
         PermissionCacheMetrics,

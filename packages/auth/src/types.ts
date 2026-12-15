@@ -1,14 +1,18 @@
 import type { Principal } from '@stynx-nyx/contracts';
+import type { TenantDirectory } from './tenant-directory.js';
+import { acceptedAudiences } from './utils.js';
 
 export interface StynxAuthModuleOptions {
   cognito?: {
     issuer: string;
-    audience?: string;
+    /** Accepted `aud` value, or a list of which any one is accepted (for example several app clients). */
+    audience?: string | readonly string[];
     jwksUri?: string;
   };
   stynx?: {
     issuer: string;
-    audience?: string;
+    /** Accepted `aud` value, or a list of which any one is accepted (for example several app clients). */
+    audience?: string | readonly string[];
     jwksUri?: string;
   };
   redis?: {
@@ -20,17 +24,26 @@ export interface StynxAuthModuleOptions {
     dbFallbackOnRedisDown?: boolean;
     driftResyncIntervalMs?: number;
   };
+  /**
+   * Tenant existence check of `StynxAuthGuard` (stynx-nyx/stynx#428). Omitted:
+   * `tenancy.tenants` through `@stynx-nyx/data`'s `Database` when it is
+   * available, otherwise no check. A custom directory replaces it; `null`
+   * turns the check off.
+   */
+  tenantDirectory?: TenantDirectory | null;
 }
 
 export interface ResolvedStynxAuthModuleOptions {
   cognito?: {
     issuer: string;
-    audience?: string;
+    /** Accepted `aud` value, or a list of which any one is accepted (for example several app clients). */
+    audience?: string | readonly string[];
     jwksUri?: string;
   };
   stynx: {
     issuer: string;
-    audience?: string;
+    /** Accepted `aud` value, or a list of which any one is accepted (for example several app clients). */
+    audience?: string | readonly string[];
     jwksUri?: string;
   };
   redis?: {
@@ -109,6 +122,8 @@ export interface RequestLike {
 export function resolveAuthOptions(
   options: StynxAuthModuleOptions,
 ): ResolvedStynxAuthModuleOptions {
+  acceptedAudiences(options.cognito?.audience, 'cognito.audience');
+  acceptedAudiences(options.stynx?.audience, 'stynx.audience');
   return {
     ...(options.cognito ? { cognito: options.cognito } : {}),
     stynx: {

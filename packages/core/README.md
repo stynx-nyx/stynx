@@ -99,10 +99,10 @@ That's the minimum. `StynxCoreModule` registers the request-context interceptor 
 
 ### Classes
 
-| Export                      | Description                                                                                                                                                                                                                                                             |
-| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `StynxErrorFilter`          | Global `ExceptionFilter` registered automatically. Transforms thrown `StynxError` subclasses into the canonical error envelope; non-Stynx errors are wrapped with a generic 500 envelope.                                                                               |
-| `RequestContextInterceptor` | Global `NestInterceptor` registered automatically. Wraps every request in a CLS frame with the caller's UUIDv7 `requestId`; a missing or invalid `X-Request-Id` is a 400 `VALIDATION`, except that a `GET`/`HEAD` probe on `/healthz` or `/readyz` may omit it (D-072). |
+| Export                      | Description                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `StynxErrorFilter`          | Global `ExceptionFilter` registered automatically. Transforms thrown `StynxError` subclasses into the canonical error envelope; non-Stynx errors are wrapped with a generic 500 envelope.                                                                                                                                                                                                                                                |
+| `RequestContextInterceptor` | Global `NestInterceptor` registered automatically. Wraps every request in a CLS frame with the caller's UUIDv7 `requestId`; a missing or invalid `X-Request-Id` is a 400 `VALIDATION`, except that a `GET`/`HEAD` probe on `/healthz` or `/readyz` may omit it (D-072) and a route listed in `requestId.mintWhenAbsent` gets a server-minted id when it sends none (see [Server-minted request ids](#server-minted-request-ids-opt-in)). |
 
 ### Errors (all extend `StynxError`)
 
@@ -118,24 +118,28 @@ That's the minimum. `StynxCoreModule` registers the request-context interceptor 
 
 ### Functions
 
-| Export                   | Signature                                               | Description                                                                                                               |
-| ------------------------ | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `getRequestId`           | `(req: Request \| FastifyRequest): string \| undefined` | Standalone helper to read the request id from a raw HTTP request (use in HTTP middleware, before NestJS DI is available). |
-| `generateRequestId`      | `(): string`                                            | Generate a UUIDv7 request id for clients, system contexts and tests; the server never synthesises one for a request.      |
-| `loadStynxConfiguration` | `(options): Promise<TConfig>`                           | Standalone configuration loader (called by the module's factory; exposed for tests + advanced use).                       |
+| Export                   | Signature                                               | Description                                                                                                                                                  |
+| ------------------------ | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `getRequestId`           | `(req: Request \| FastifyRequest): string \| undefined` | Standalone helper to read the request id from a raw HTTP request (use in HTTP middleware, before NestJS DI is available).                                    |
+| `generateRequestId`      | `(): string`                                            | Generate a UUIDv7 request id for clients, system contexts and tests; the server mints one for a request only on routes listed in `requestId.mintWhenAbsent`. |
+| `loadStynxConfiguration` | `(options): Promise<TConfig>`                           | Standalone configuration loader (called by the module's factory; exposed for tests + advanced use).                                                          |
 
 ### Types / Interfaces
 
-| Export                                 | Description                                                                                                 |
-| -------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `StynxCoreModuleOptions<TSchema>`      | `forRoot()` options shape.                                                                                  |
-| `StynxCoreModuleAsyncOptions<TSchema>` | `forRootAsync()` options shape.                                                                             |
-| `RequestContextState`                  | Shape of the read-only request frame: `{ requestId, tenantId?, actorId?, sessionId?, locale?, startedAt }`. |
-| `RequestContextPatch`                  | Mutator input shape: `{ tenantId?, actorId?, sessionId?, locale? }`.                                        |
-| `StynxErrorOptions`                    | Constructor options for `StynxError` subclasses.                                                            |
-| `ConfigKeyMetadata`                    | Per-config-key ownership marker: `{ owner, required?, secret?, description? }`.                             |
-| `SystemExecutionContext`               | System-context marker (no actor, audit-relevant).                                                           |
-| `StynxSsmOptions`                      | SSM hydration options: `{ enabled?, pathPrefix?, clientConfig? }`.                                          |
+| Export                                 | Description                                                                                                                                 |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `StynxCoreModuleOptions<TSchema>`      | `forRoot()` options shape.                                                                                                                  |
+| `StynxCoreModuleAsyncOptions<TSchema>` | `forRootAsync()` options shape.                                                                                                             |
+| `RequestContextState`                  | Shape of the read-only request frame: `{ requestId, tenantId?, actorId?, sessionId?, locale?, roles?, requestIdServerMinted?, startedAt }`. |
+| `RequestContextPatch`                  | Mutator input shape: `{ tenantId?, actorId?, sessionId?, locale? }`.                                                                        |
+| `StynxRequestIdOptions`                | `forRoot({ requestId })` shape: `{ mintWhenAbsent?: readonly RequestIdMintRule[] }`.                                                        |
+| `RequestIdMintRule`                    | `RequestIdMintRoute \| ((request: RequestIdMintRequest) => boolean)`.                                                                       |
+| `RequestIdMintRoute`                   | `{ method?: string \| readonly string[]; path: string \| RegExp }`.                                                                         |
+| `RequestIdMintRequest`                 | What a predicate sees: `{ method, path, headers }` (upper-case method, full path without query string).                                     |
+| `StynxErrorOptions`                    | Constructor options for `StynxError` subclasses.                                                                                            |
+| `ConfigKeyMetadata`                    | Per-config-key ownership marker: `{ owner, required?, secret?, description? }`.                                                             |
+| `SystemExecutionContext`               | System-context marker (no actor, audit-relevant).                                                                                           |
+| `StynxSsmOptions`                      | SSM hydration options: `{ enabled?, pathPrefix?, clientConfig? }`.                                                                          |
 
 ### Tokens
 
@@ -158,6 +162,46 @@ That's the minimum. `StynxCoreModule` registers the request-context interceptor 
 | `defaults`         | `Partial<z.input<TSchema>>`                  | `undefined`                             | Defaults applied before schema validation.                                                                        |
 | `ssm`              | `StynxSsmOptions`                            | `undefined` (disabled)                  | Enable AWS SSM hydration: `{ enabled: true, pathPrefix: '/my-app/dev/', clientConfig: { region: 'us-east-1' } }`. |
 | `secretCacheTtlMs` | `number`                                     | `300_000` (5 min)                       | TTL for `SecretLoader`'s cache.                                                                                   |
+| `requestId`        | `StynxRequestIdOptions`                      | `undefined` (strict)                    | `mintWhenAbsent`: opt-in routes on which the server mints the request id when the client sends none. See below.   |
+
+### Server-minted request ids (opt-in)
+
+Every non-probe request must carry a client-minted UUIDv7 `X-Request-Id`;
+a missing or invalid one is the 400 `{ code: 'VALIDATION', messageKey:
+'REQUEST_ID_INVALID', requestId: null }`, raised in the CLS middleware before
+any guard (SM-15, D-014). Some callers cannot send the header: external
+webhooks and browser `EventSource` streams. List exactly those routes in
+`requestId.mintWhenAbsent`:
+
+```ts
+StynxCoreModule.forRoot({
+  appName: 'my-stynx-app',
+  schema: ConfigSchema,
+  requestId: {
+    mintWhenAbsent: [
+      { method: 'POST', path: '/api/webhooks/:provider' }, // :name = one segment
+      { method: 'GET', path: '/api/streams/*' }, // trailing /* = any rest
+      { path: /^\/api\/pec\/toxicology$/u }, // RegExp, any method
+      (req) => req.method === 'POST' && req.path === '/api/sefaz/callback',
+    ],
+  },
+});
+```
+
+- Only an **absent** header is minted. A present but invalid header on a listed
+  route is still rejected with the same 400.
+- The server mints a UUIDv7, sets `RequestContext.requestIdServerMinted` to
+  `true` (the snapshot carries `requestIdServerMinted: true`) and echoes the id
+  in the `X-Request-Id` response header. A client id on a listed route is kept
+  and `requestIdServerMinted` stays `false`.
+- Paths match the full request path (global prefix included) without the query
+  string; `method` is case-insensitive and omitted means every method.
+- The default is strict: with no rules, behaviour is unchanged. Probe
+  exemptions (D-072) are unchanged and checked first.
+- Rules are registered per HTTP server at module init, so the request path does
+  no provider lookup (S-12). Several `forRoot()`/`forRootAsync()` imports in one
+  application add their rules together; separate applications in one process do
+  not share them.
 
 ### Environment variables read by core itself
 

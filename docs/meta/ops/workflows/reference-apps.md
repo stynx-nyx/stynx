@@ -1,8 +1,5 @@
 # reference-apps
 
-**Authority:** Architect (Constitution Article 6). Workflow edits need an Owner
-`FORBID-CI-WITHOUT-ADR` receipt for the exact commit.
-
 Reference page for `.github/workflows/reference-apps.yml`
 ("STYNX Reference Apps").
 
@@ -20,8 +17,8 @@ Manual dispatch, and pull requests and pushes to `main` that touch the reference
 
 ## Credentials
 
-Secret `DEVAI_REPO_TOKEN`.
+The workflow `GITHUB_TOKEN` (GitHub Packages read).
 
 ## Notes
 
-Path-filtered. Reference web E2E execution is part of the signed local RC closure (ADR-DEVAI-ADOPTION-0006).
+Path-filtered and not a required check.

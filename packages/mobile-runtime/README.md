@@ -231,7 +231,7 @@ const state = await runtime.snapshot();
 
 - [`@stynx-nyx/offline-sync`](/docs/packages/offline-sync/) — the server pair: NestJS numbering reservation, sync batch and conflict endpoints that a production `MobileBackendClientPort` adapter calls. It is not a dependency of this package.
 
-Contract and decisions: `docs/framework/contracts/mobile-runtime-api.md`, `law/adr/ADR-MOBILE-OFFLINE-0001-teat-promotion.md` and `law/adr/ADR-MOBILE-OFFLINE-0002-sync-parity.md`.
+Contract and decisions: `docs/framework/contracts/mobile-runtime-api.md`, `docs/adr/ADR-MOBILE-OFFLINE-0001-teat-promotion.md` and `docs/adr/ADR-MOBILE-OFFLINE-0002-sync-parity.md`.
 
 <!-- stynx:generated-dependencies:start -->
 

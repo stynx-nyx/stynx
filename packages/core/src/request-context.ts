@@ -7,7 +7,7 @@ import { generateRequestId } from './request-id.js';
 
 const REQUEST_CONTEXT_KEY = Symbol('stynx.request-context');
 const SYSTEM_CONTEXT_KEY = Symbol('stynx.system-context');
-const optionalRequestContextKeys = ['tenantId', 'actorId', 'sessionId', 'locale', 'roles'] as const;
+const optionalRequestContextKeys = ['tenantId', 'actorId', 'sessionId', 'locale', 'roles', 'requestIdServerMinted'] as const;
 
 export interface RequestContextState {
   requestId: string;
@@ -17,6 +17,11 @@ export interface RequestContextState {
   locale?: string;
   /** Verified role codes of the actor; `Database.tx` writes them as `app.roles`. */
   roles?: readonly string[];
+  /**
+   * Present (and `true`) only when the client sent no `X-Request-Id` and the
+   * route is listed in `requestId.mintWhenAbsent`, so the server minted the id.
+   */
+  requestIdServerMinted?: true;
   startedAt: Date;
 }
 
@@ -59,6 +64,11 @@ export class RequestContext {
 
   get roles(): readonly string[] | undefined {
     return this.read().roles;
+  }
+
+  /** Whether the server minted this request's id (`requestId.mintWhenAbsent`). */
+  get requestIdServerMinted(): boolean {
+    return this.read().requestIdServerMinted === true;
   }
 
   get startedAt(): Date {

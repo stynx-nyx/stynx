@@ -6,9 +6,11 @@ import {
   Req,
   Res,
   ServiceUnavailableException,
+  SetMetadata,
   UseGuards,
 } from '@nestjs/common';
 import { HealthCheckError } from '@nestjs/terminus';
+import { STYNX_PUBLIC_ROUTE } from '@stynx-nyx/core';
 import { StynxPlatformInfoGuard } from './info.guard.js';
 import { StynxMetricsService } from './metrics.service.js';
 import { StynxHealthService } from './health.service.js';
@@ -32,6 +34,13 @@ export class StynxHealthController {
     private readonly options: StynxHealthModuleOptions,
   ) {}
 
+  /**
+   * Liveness and readiness are public: orchestrators and load balancers probe
+   * them without a bearer token, also under a globally registered
+   * `StynxAuthGuard` (stynx-nyx/stynx#429). Set `readinessDetails: 'omit'`
+   * so a failing `/readyz` does not expose dependency error details.
+   */
+  @SetMetadata(STYNX_PUBLIC_ROUTE, true)
   @Get('/healthz')
   liveness() {
     return {
@@ -39,13 +48,16 @@ export class StynxHealthController {
     };
   }
 
+  @SetMetadata(STYNX_PUBLIC_ROUTE, true)
   @Get('/readyz')
   async readiness() {
     try {
       return await this.healthService.readiness();
     } catch (error) {
       if (error instanceof HealthCheckError) {
-        throw new ServiceUnavailableException(error.causes);
+        throw new ServiceUnavailableException(
+          this.options.readinessDetails === 'omit' ? { status: 'error' } : error.causes,
+        );
       }
       throw error;
     }

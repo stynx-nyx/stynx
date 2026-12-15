@@ -7,7 +7,8 @@ STYNX is published. The `@stynx-nyx/*` packages are versioned together as one
 fixed group and released to GitHub Packages; each release is tagged
 `v<version>` and has a GitHub release. The current version is the `version`
 field of any published package manifest, such as `packages/core/package.json`.
-The published package roster is `law/policy/stynx-package-roster.json`, and
+The published package roster is
+`tools/repo-config/release/stynx-package-roster.json`, and
 each package records its history in its own `CHANGELOG.md`.
 
 ## Workspace shape
@@ -28,10 +29,8 @@ each package records its history in its own `CHANGELOG.md`.
 The engineering rules and ownership boundaries for these paths are documented
 in [docs/meta/development-contract.md](docs/meta/development-contract.md).
 
-Workspace governance adopts the exact published `@aarusso-nyx/devai@2.6.2`
-package at tier 1, with Constitution 1.0.2 pinned. The verified registry/source
-identity is [law/policy/devai-package-identity.json](law/policy/devai-package-identity.json);
-generated bindings are refreshed only through the installed CLI.
+Decisions with lasting effect are recorded as ADRs in
+[docs/adr/](docs/adr/README.md).
 
 ## Workspace commands
 
@@ -46,26 +45,28 @@ corepack pnpm test:e2e
 corepack pnpm changeset
 ```
 
-## CI and release
+## Verification and release
 
-- `pnpm ci:stynx` runs the primary framework checks.
-- The required DEVAI local-RC lane is the canonical full release-candidate graph;
-  it includes the governed lint families, end-to-end, performance, and RLS
-  checks. Exactly 1.6.0 follows the Owner-authorized bounded publication scope in
-  [ADR-RELEASE-0001](law/adr/2026-10-11-bounded-1.6.0-publication.md): no k6 or
-  mutation execution, explicit unmeasured HTTP performance, and unchanged
-  static/security/product and protected publication gates. The existing cold-unit
-  performance node remains required. The separate prospective 1.6.1 scope in
-  [ADR-RELEASE-0004](law/adr/2026-10-12-patch-1.6.1-and-practical-audit.md)
-  retains that floor under the Owner's no-k6/no-mutation direction while repairing
-  offline-sync and admitted evidence first. Mutation testing is not a release-readiness input.
-- `pnpm ci:stynx:remote-full` provides the remote full lane.
-- `pnpm test:mutation` preserves the 38-target Stryker campaign as optional,
-  manually invoked hardening. Its result cannot promote or block a release.
+Verification runs locally. Pull-request CI runs install, lint, typecheck,
+cycle and migration lint, the STYNX doctor, the semantic PR title, Semgrep,
+package policy, dependency audit and the docs build; it runs no unit or
+integration test jobs.
+
+- `pnpm ci:stynx` is the full local gate: engines, storage generators, API
+  coverage and contract, SDK route smoke, RLS negatives, frontend smoke and
+  accessibility, all lint families, typecheck, unit and integration tests,
+  build and the STYNX doctor.
+- `pnpm release:check` is the pre-release gate: `ci:stynx`, the database RLS
+  check, the docs build and `ci:stynx:release` (coverage, security, provenance,
+  release policy, public API baselines, consumer fixtures and release drafts).
+- `pnpm ci:stynx:remote-full` adds end-to-end, performance and RLS smoke runs.
 - `pnpm ci:reference-apps` verifies the reference consumers.
-- `pnpm ci:stynx:release` verifies the release policy, provenance, fixtures, and drafts.
-- `pnpm release:status`, `pnpm release:drafts`, `pnpm version-packages`, and
-  `pnpm release` provide the changesets release flow.
+- `pnpm test:mutation` runs the Stryker campaign as optional, manually invoked
+  hardening. Its result cannot promote or block a release.
+- Releases use Changesets: add a changeset for the fixed group
+  (`pnpm changeset`), run `pnpm version-packages`, run `pnpm release:check`,
+  then publish through `pnpm release:publish:ci` or the `release` workflow.
+  `pnpm release:status` and `pnpm release:drafts` report the pending release.
 
 `.npmrc` maps the STYNX package scope to GitHub Packages. CI and release jobs
 receive registry credentials through `NODE_AUTH_TOKEN`.

@@ -94,6 +94,15 @@ Now `POST /orders` with header `Idempotency-Key: abc123` replays the cached resp
 | `scope`              | `'actor' \| 'tenant' \| 'global'` | `'actor'`                                          | Key scoping.         |
 | `headerName`         | `string`                          | `'Idempotency-Key'`                                | Header to read.      |
 
+### Replay policy options (`IdempotencyInterceptorOptions`, also accepted by `forRoot()`)
+
+| Option                      | Type                              | Default          | Description                                                                                                                                                                                                                          |
+| --------------------------- | --------------------------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `replayableStatus`          | `(statusCode: number) => boolean` | `(s) => s < 500` | Decides which response statuses are stored and replayed for the TTL. When false, nothing is stored and the durable reservation is cleared so a retry executes. Takes precedence over `persistClientErrors`.                          |
+| `persistClientErrors`       | `boolean`                         | `true`           | When `false`, 4xx responses (returned or thrown as `HttpException`) are not stored, so a corrected retry with the same key executes.                                                                                                 |
+| `fingerprintMismatchStatus` | `409 \| 422`                      | `422`            | Status thrown when a key is reused with a different body: `ConflictException` (409) or `UnprocessableEntityException` (422). Message is `IDEMPOTENT_KEY_REUSE_DIFFERENT_BODY` in both cases.                                         |
+| `fingerprintMismatchCode`   | `string`                          | (none)           | Consumer error code (for example `TEAT.IDEMPOTENCY_REPLAY`) added as `code` to the mismatch body, next to `statusCode`, `message` and `error`, matching the `code` field of the `StynxError` envelope. Unset, the body is unchanged. |
+
 ## Examples
 
 ### Example 1 — different TTL per endpoint

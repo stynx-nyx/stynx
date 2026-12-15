@@ -1,6 +1,5 @@
 # Auth Hosted Action Contract
 
-**Authority:** Architect (Constitution Article 6).
 **Status:** Accepted for FE-C C.4.
 
 This contract defines the auth-side surface that `@stynx-nyx/angular-profile`

@@ -1,6 +1,5 @@
 # Flow Runbook
 
-**Authority:** Architect (Constitution Article 6).
 **Status:** Draft for `@stynx-nyx/flow`.
 
 This runbook covers operational checks for the STYNX Flow module. It assumes the backend implementation uses `@stynx-nyx/data`, tenant RLS, STYNX audit, and the adapter contract in `docs/framework/arch/flow.md`.
@@ -191,6 +190,6 @@ Expected outcome:
 
 ## Escalation
 
-Escalate to an Architect when an incident requires changing the adapter contract, event immutability rule, tenant model, or permission model.
+Escalate to the STYNX maintainers when an incident requires changing the adapter contract, event immutability rule, tenant model, or permission model.
 
 Escalate to an Auditor when evidence suggests cross-tenant leakage, missing audit, or mutation of append-only event rows in production.

@@ -1,6 +1,6 @@
 # Signature contract — CTG9
 
-**Status:** Architect contract for UPS-SIG-01…04, UPS-SIG-06 (declarative QUALIFIED rule) and UPS-SIG-07 (trust-profile sets), both 1.5.x additive. **Package:** `@stynx-nyx/signature`. Trust policy decisions: [ADR-SIGNATURE-0001](../../../law/adr/ADR-SIGNATURE-0001-trust-evidence.md) and [ADR-SIGNATURE-0002](../../../law/adr/ADR-SIGNATURE-0002-minimal-lta-and-profile-sets.md) D2.
+**Status:** Contract for UPS-SIG-01…04, UPS-SIG-06 (declarative QUALIFIED rule) and UPS-SIG-07 (trust-profile sets), both 1.5.x additive. **Package:** `@stynx-nyx/signature`. Trust policy decisions: [ADR-SIGNATURE-0001](../../adr/ADR-SIGNATURE-0001-trust-evidence.md) and [ADR-SIGNATURE-0002](../../adr/ADR-SIGNATURE-0002-minimal-lta-and-profile-sets.md) D2.
 
 The fourth CTG9 delivery-review found an xref/trailer parser defect; the
 Engineer repaired it, and delivery-review cycle 6 returned PASS. The final
@@ -140,7 +140,7 @@ The combination is therefore _declarative rule OR predicate_. `qualifiedBy` is p
 
 ## Minimal LTA — accepted 1.6.0 contract
 
-[ADR-SIGNATURE-0002 D1](../../../law/adr/ADR-SIGNATURE-0002-minimal-lta-and-profile-sets.md)
+[ADR-SIGNATURE-0002 D1](../../adr/ADR-SIGNATURE-0002-minimal-lta-and-profile-sets.md)
 admits exactly one approval signature, one appended DSS revision and then one
 DocTimeStamp revision, with no later bytes. The explicit revision allow-list,
 whole-file archive ByteRange/imprint and authenticated RFC3161 token must all
@@ -176,7 +176,7 @@ For a configured production profile, `StynxSignatureModule.forRoot` requires the
 
 ## Trust-profile sets — SIG-07
 
-Decision: [ADR-SIGNATURE-0002](../../../law/adr/ADR-SIGNATURE-0002-minimal-lta-and-profile-sets.md) D2, amending ADR-SIGNATURE-0001 decision 4. One mounted module serves several tenants, states and document kinds, each with its own versioned production profile. STYNX adds no tenant registry and embeds no anchor, policy identifier or level: choosing the profile for a request, by tenant and document kind, remains consumer code that passes the chosen profile as `trustProfile` on each regulated call.
+Decision: [ADR-SIGNATURE-0002](../../adr/ADR-SIGNATURE-0002-minimal-lta-and-profile-sets.md) D2, amending ADR-SIGNATURE-0001 decision 4. One mounted module serves several tenants, states and document kinds, each with its own versioned production profile. STYNX adds no tenant registry and embeds no anchor, policy identifier or level: choosing the profile for a request, by tenant and document kind, remains consumer code that passes the chosen profile as `trustProfile` on each regulated call.
 
 **Options.** `StynxSignatureModuleOptions` gains `trustProfiles?: readonly SignatureTrustProfile[]` and `trustProfileAggregation?: 'all' | 'any'` (`SignatureTrustProfileAggregation`, default `all`). The declared set is `trustProfile`, if present, followed by `trustProfiles`; the exported `declaredTrustProfiles(options)` computes it. One revision per `id` is mounted at a time: two declared entries with the same `id`, in any combination of `trustProfile` and the list, throw `SignatureProviderConfigurationError` from `StynxSignatureModule.forRoot` and `SignatureHealthIntegration.forRoot`, before any provider is built.
 

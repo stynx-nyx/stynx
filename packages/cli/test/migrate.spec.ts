@@ -1,4 +1,5 @@
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import Module from 'node:module';
 import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 
@@ -385,5 +386,130 @@ describe('migrate command surface', () => {
       'ALTER SCHEMA core OWNER TO stynx_owner',
       'SET ROLE stynx_owner',
     ]));
+  });
+});
+
+describe('platform migration directory resolution (issue #423)', () => {
+  function writeMigration(dir: string, name: string): void {
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(resolve(dir, name), 'select 1;', 'utf8');
+  }
+
+  function installDataPackage(root: string, manifest: Record<string, unknown>): string {
+    const packageDir = resolve(root, 'node_modules/@stynx-nyx/data');
+    mkdirSync(packageDir, { recursive: true });
+    writeFileSync(resolve(packageDir, 'package.json'), JSON.stringify({ name: '@stynx-nyx/data', ...manifest }), 'utf8');
+    const migrationsDir = resolve(packageDir, 'migrations/platform');
+    writeMigration(migrationsDir, '0001_installed.sql');
+    return migrationsDir;
+  }
+
+  function consumerRoot(label: string): string {
+    const root = mkdtempSync(resolve(tmpdir(), `stynx-cli-migrate-${label}-`));
+    writeFileSync(resolve(root, 'package.json'), JSON.stringify({ name: 'consumer', private: true }), 'utf8');
+    return root;
+  }
+
+  it('prefers an explicit migration directory over the monorepo and installed package', () => {
+    const root = consumerRoot('flag-wins');
+    writeMigration(resolve(root, 'packages/data/migrations/platform'), '0001_monorepo.sql');
+    installDataPackage(root, {});
+    writeMigration(resolve(root, 'custom/sql'), '0001_explicit.sql');
+
+    expect(listMigrations(root, { migrationDir: 'custom/sql' })).toEqual([
+      { id: '0001_explicit.sql', upPath: resolve(root, 'custom/sql/0001_explicit.sql') },
+    ]);
+  });
+
+  it('prefers the monorepo platform directory over the installed package', () => {
+    const root = consumerRoot('monorepo-wins');
+    const monorepoDir = resolve(root, 'packages/data/migrations/platform');
+    writeMigration(monorepoDir, '0001_monorepo.sql');
+    installDataPackage(root, {});
+
+    expect(listMigrations(root)).toEqual([
+      { id: '0001_monorepo.sql', upPath: resolve(monorepoDir, '0001_monorepo.sql') },
+    ]);
+  });
+
+  it('falls back to migrations/platform of the installed @stynx-nyx/data package', () => {
+    const root = consumerRoot('installed');
+    const installedDir = installDataPackage(root, {});
+
+    expect(listMigrations(root)).toEqual([
+      { id: '0001_installed.sql', upPath: resolve(installedDir, '0001_installed.sql') },
+    ]);
+  });
+
+  it('finds the installed package when its exports map hides package.json', () => {
+    const root = consumerRoot('installed-exports');
+    const installedDir = installDataPackage(root, {
+      type: 'module',
+      exports: { '.': { import: './dist/index.js', default: './dist/index.js' } },
+    });
+
+    expect(listMigrations(root)).toEqual([
+      { id: '0001_installed.sql', upPath: resolve(installedDir, '0001_installed.sql') },
+    ]);
+  });
+
+  it('resolves the installed package from a nested consumer directory', () => {
+    const root = consumerRoot('installed-nested');
+    const installedDir = installDataPackage(root, {});
+    const nested = resolve(root, 'apps/api');
+    mkdirSync(nested, { recursive: true });
+
+    expect(listMigrations(nested).map((spec) => spec.upPath)).toEqual([resolve(installedDir, '0001_installed.sql')]);
+  });
+
+  /**
+   * Runs `fn` with Node's global module lookup paths rebuilt without NODE_PATH:
+   * the pnpm bin shim that launches Vitest puts the workspace store on
+   * NODE_PATH, where `@stynx-nyx/data` is always installed.
+   */
+  function withoutNodePath(fn: () => void): void {
+    const loader = Module as unknown as { _initPaths(): void };
+    const saved = process.env.NODE_PATH;
+    delete process.env.NODE_PATH;
+    loader._initPaths();
+    try {
+      fn();
+    } finally {
+      if (saved !== undefined) {
+        process.env.NODE_PATH = saved;
+      }
+      loader._initPaths();
+    }
+  }
+
+  it('lists every location tried when no platform migrations exist', () => {
+    const root = consumerRoot('missing');
+
+    withoutNodePath(() => expect(() => listMigrations(root)).toThrow(
+      [
+        'No platform migration directory found. Pass --migrations-dir <path> or install @stynx-nyx/data. Tried:',
+        `  - ${resolve(root, 'packages/data/migrations/platform')} (STYNX monorepo layout)`,
+        `  - @stynx-nyx/data (not installed for ${root})`,
+      ].join('\n'),
+    ));
+  });
+
+  it('names the installed package directory when it ships no platform migrations', () => {
+    const root = consumerRoot('installed-empty');
+    const packageDir = resolve(root, 'node_modules/@stynx-nyx/data');
+    mkdirSync(packageDir, { recursive: true });
+    writeFileSync(resolve(packageDir, 'package.json'), JSON.stringify({ name: '@stynx-nyx/data' }), 'utf8');
+
+    expect(() => listMigrations(root)).toThrow(
+      `  - ${resolve(packageDir, 'migrations/platform')} (installed @stynx-nyx/data)`,
+    );
+  });
+
+  it('applies the installed package migrations through migrate up', async () => {
+    const root = consumerRoot('installed-up');
+    installDataPackage(root, {});
+    const fake = new FakeMigrationClient();
+
+    await expect(migrateUp(root, undefined, true, { clientFactory: () => fake })).resolves.toEqual(['0001_installed.sql']);
   });
 });

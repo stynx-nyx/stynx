@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // stynx-sdk-codegen [--check] --input <openapi.json> --output <dir>
 //
-// Generation/check pair for the STYNX SDK (DEVAI v3 08 B.16; D-059 P-7-06). Without --check it
+// Generation/check pair for the STYNX SDK (D-059 P-7-06). Without --check it
 // replaces <dir> with the regenerated SDK. With --check it renders in memory and compares the
 // file set and bytes under <dir>; it writes nothing. Exit 0: identical (or written); 1: drift,
 // one `<path>:1` line per differing, missing or unlisted file; 2: could not run.

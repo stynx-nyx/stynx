@@ -1,8 +1,5 @@
 # ci
 
-**Authority:** Architect (Constitution Article 6). Workflow edits need an Owner
-`FORBID-CI-WITHOUT-ADR` receipt for the exact commit.
-
 Reference page for `.github/workflows/ci.yml`
 ("STYNX CI").
 
@@ -19,12 +16,12 @@ Pull requests, and pushes to `main` and `release/**`.
 - `typecheck` (needs lint)
 - `lint:cycles` (needs lint)
 - `migration-lint` (needs lint)
-- `doctor` (needs typecheck); runs DEVAI doctor, which must exit 0
+- `doctor` (needs typecheck); runs the STYNX doctor (`pnpm run doctor`, `scripts/stynx-doctor.mjs`), which must exit 0
 
 ## Credentials
 
-Secret `DEVAI_REPO_TOKEN`.
+The workflow `GITHUB_TOKEN` (GitHub Packages read).
 
 ## Notes
 
-`install`, `lint`, `typecheck` and `migration-lint` are required checks on `main`. Unit, integration, tier-gate and build moved into the signed local RC closure (ADR-DEVAI-ADOPTION-0006).
+`install`, `lint`, `typecheck` and `migration-lint` are required checks on `main`. Unit, integration, tier-gate and build run locally through `pnpm ci:stynx` / `pnpm release:check`, not in pull-request CI.

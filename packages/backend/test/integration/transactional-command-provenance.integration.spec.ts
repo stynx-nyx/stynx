@@ -423,7 +423,7 @@ describe('transactional command provenance bootstrap', () => {
     'SCOPED:CONFLICT:', '1SCOPED:CONFLICT:command-mismatch',
     'SCOPED:CONFLICT:bad.detail',
   ])('uses the law errorCode grammar equally at forRoot and route bootstrap for %j', async (code) => {
-    const law = JSON.parse(readFileSync(resolve(__dirname, '../../../../law/schemas/error-envelope.schema.json'), 'utf8')) as {
+    const law = JSON.parse(readFileSync(resolve(__dirname, '../../../../docs/framework/schemas/error-envelope.schema.json'), 'utf8')) as {
       properties: { errorCode: { pattern: string } };
     };
     const accepted = new RegExp(law.properties.errorCode.pattern, 'u').test(code);

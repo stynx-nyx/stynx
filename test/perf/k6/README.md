@@ -30,12 +30,12 @@ breach fails local runs and `.github/workflows/hardening.yml`.
 
 The hardening workflow also uploads `*.summary.json` artifacts and compares the
 current custom metrics with the most recent successful `main` baseline through
-`check-summary.mjs` (decision record: `law/adr/2026-09-12-k6-baseline-comparison.md`).
+`check-summary.mjs` (decision record: `docs/adr/2026-09-12-k6-baseline-comparison.md`).
 A tracked metric is degraded only when **both** its p95 and its p99 exceed the
 effective baseline by more than 10% and by more than 1 ms; the effective baseline
 per statistic is `max(previous successful run, baseline-reference.json)`, so an
 unusually fast run cannot lower the bar below the documented steady state.
-`baseline-reference.json` is Architect-owned and is advanced deliberately with the
+`baseline-reference.json` is Owner-approved and is advanced deliberately with the
 run ids that justify the new values. The first successful main run may seed a
 baseline; later runs must either find the matching baseline artifact or fail.
 

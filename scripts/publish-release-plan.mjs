@@ -35,7 +35,9 @@ const preState = readPreState(repoRoot);
 const distTag = selectPublicationDistTag({ version, preState });
 assertNoPendingPreChangesets({
   preState,
-  changesetIds: readPendingChangesets(repoRoot).map(({ file }) => file.slice('.changeset/'.length, -'.md'.length)),
+  changesetIds: readPendingChangesets(repoRoot).map(({ file }) =>
+    file.slice('.changeset/'.length, -'.md'.length),
+  ),
 });
 
 if (!/^[0-9a-f]{40}$/u.test(candidateSha) || !/^[0-9a-f]{40}$/u.test(candidateTree)) {
@@ -52,6 +54,7 @@ mkdirSync(receiptRoot, { recursive: true });
 // Observe the complete registry state for every package before the first publish.
 const preflightDistTags = new Map();
 const firstPublications = new Set(registryVersionPolicyConstants.approvedFirstPublications);
+const withoutRcHistoryPackages = new Set(registryVersionPolicyConstants.packagesWithoutRcHistory);
 for (const entry of packages) {
   const observed = registryMetadata(entry.name);
   if (observed.kind === 'unknown') {
@@ -63,7 +66,10 @@ for (const entry of packages) {
   const tags = registryDistTags(entry.name);
   if (firstPublications.has(entry.name)) {
     if (observed.kind !== 'absent' || tags.kind !== 'absent') {
-      fail('PUBLICATION_FIRST_PUBLICATION_PRESENT', `${entry.name}: approved first publication already exists`);
+      fail(
+        'PUBLICATION_FIRST_PUBLICATION_PRESENT',
+        `${entry.name}: approved first publication already exists`,
+      );
     }
     preflightDistTags.set(entry.name, {});
     continue;
@@ -71,11 +77,23 @@ for (const entry of packages) {
   if (tags.kind !== 'known') {
     fail('PUBLICATION_DIST_TAG_UNKNOWN', `${entry.name}: registry dist-tags are unreadable`);
   }
-  preflightDistTags.set(entry.name, validatePreflightDistTags({
-    preflightLatest: registryVersionPolicyConstants.preflightLatestVersion,
-    preflightRc: registryVersionPolicyConstants.previousCandidate,
-    distTags: tags.value,
-  }));
+  // Packages first published at 3.0.0 never carried an rc dist-tag; one
+  // appearing on them is drift, not a previous candidate to accept.
+  const withoutRcHistory = withoutRcHistoryPackages.has(entry.name);
+  if (withoutRcHistory && Object.hasOwn(tags.value ?? {}, 'rc')) {
+    fail(
+      'PUBLICATION_DIST_TAG_DRIFT',
+      `${entry.name}: unexpected rc dist-tag on a package without rc history`,
+    );
+  }
+  preflightDistTags.set(
+    entry.name,
+    validatePreflightDistTags({
+      preflightLatest: registryVersionPolicyConstants.preflightLatestVersion,
+      preflightRc: withoutRcHistory ? undefined : registryVersionPolicyConstants.previousCandidate,
+      distTags: tags.value,
+    }),
+  );
 }
 
 const planEntries = [];
@@ -130,12 +148,19 @@ for (const entry of planEntries) {
   );
   const visibility = observePublishedCandidate(entry);
   const observed = visibility.metadata;
-  const artifactMatches = observed.kind === 'published' &&
-    observed.integrity === entry.integrity && observed.shasum === entry.shasum;
-  const stopCode = visibility.error?.code ??
-    (observed.kind === 'published' && !artifactMatches ? 'PUBLICATION_INTEGRITY_MISMATCH' :
-      !artifactMatches ? 'PUBLICATION_VISIBILITY_UNKNOWN' :
-        result.status !== 0 ? 'PUBLICATION_COMMAND_AMBIGUOUS' : null);
+  const artifactMatches =
+    observed.kind === 'published' &&
+    observed.integrity === entry.integrity &&
+    observed.shasum === entry.shasum;
+  const stopCode =
+    visibility.error?.code ??
+    (observed.kind === 'published' && !artifactMatches
+      ? 'PUBLICATION_INTEGRITY_MISMATCH'
+      : !artifactMatches
+        ? 'PUBLICATION_VISIBILITY_UNKNOWN'
+        : result.status !== 0
+          ? 'PUBLICATION_COMMAND_AMBIGUOUS'
+          : null);
   const receipt = {
     schemaVersion: '1.0.0',
     kind: 'publication-receipt',
@@ -163,9 +188,7 @@ for (const entry of planEntries) {
     candidate_tree: candidateTree,
   };
   writeJson(resolve(receiptRoot, `${String(entry.order).padStart(2, '0')}.json`), receipt);
-  const verified =
-    result.status === 0 &&
-    stopCode === null;
+  const verified = result.status === 0 && stopCode === null;
   if (!verified) {
     fail(
       stopCode ?? 'PUBLICATION_STOP_FIRST',
@@ -184,7 +207,13 @@ process.stdout.write(`Published and verified ordered ${planEntries.length}-packa
 function observePublishedCandidate(entry) {
   const observations = [];
   for (let reread = 0; reread <= publicationPlanConstants.maxVisibilityRereads; reread += 1) {
-    if (reread > 0) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, publicationPlanConstants.visibilityRereadDelayMs);
+    if (reread > 0)
+      Atomics.wait(
+        new Int32Array(new SharedArrayBuffer(4)),
+        0,
+        0,
+        publicationPlanConstants.visibilityRereadDelayMs,
+      );
     const metadata = registryMetadata(entry.package);
     const tags = registryDistTags(entry.package);
     observations.push({
@@ -192,15 +221,28 @@ function observePublishedCandidate(entry) {
       metadata_kind: metadata.kind,
       dist_tags: tags.kind === 'known' ? tags.value : null,
     });
-    if (metadata.kind === 'unknown' || tags.kind === 'unknown' ||
-      (tags.kind === 'absent' && !firstPublications.has(entry.package))) {
-      return { metadata, observations, error: { code: 'PUBLICATION_DIST_TAG_UNKNOWN', message: 'registry metadata is unreadable after publish' } };
+    if (
+      metadata.kind === 'unknown' ||
+      tags.kind === 'unknown' ||
+      (tags.kind === 'absent' && !firstPublications.has(entry.package))
+    ) {
+      return {
+        metadata,
+        observations,
+        error: {
+          code: 'PUBLICATION_DIST_TAG_UNKNOWN',
+          message: 'registry metadata is unreadable after publish',
+        },
+      };
     }
     let tagError = null;
     try {
       // A first publication may not be visible yet; reread it like a missing tag.
       if (tags.kind === 'absent') {
-        throw new PublicationDistTagError('PUBLICATION_DIST_TAG_UNKNOWN', 'the first publication is not yet visible');
+        throw new PublicationDistTagError(
+          'PUBLICATION_DIST_TAG_UNKNOWN',
+          'the first publication is not yet visible',
+        );
       }
       verifyPostPublishDistTags({
         candidate: version,
@@ -223,7 +265,10 @@ function observePublishedCandidate(entry) {
       return {
         metadata,
         observations,
-        error: tagError ?? { code: 'PUBLICATION_DIST_TAG_UNKNOWN', message: 'candidate version did not become visible' },
+        error: tagError ?? {
+          code: 'PUBLICATION_DIST_TAG_UNKNOWN',
+          message: 'candidate version did not become visible',
+        },
       };
     }
   }
@@ -233,7 +278,12 @@ function registryDistTags(packageName) {
   const result = spawnSync(
     'npm',
     ['view', packageName, 'dist-tags', '--json', '--registry', registry],
-    { cwd: repoRoot, env: publishEnvironment(), encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] },
+    {
+      cwd: repoRoot,
+      env: publishEnvironment(),
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+    },
   );
   if (result.status !== 0) {
     if (/E404|404 Not Found/u.test(`${result.stdout}\n${result.stderr}`)) return { kind: 'absent' };

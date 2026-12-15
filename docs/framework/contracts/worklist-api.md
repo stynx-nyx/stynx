@@ -1,6 +1,5 @@
 # Worklist API Contract
 
-**Authority:** Architect (Constitution Article 6).
 **Status:** Accepted for `@stynx-nyx/worklist`.
 
 This contract defines the programmatic work-distribution surface exported by

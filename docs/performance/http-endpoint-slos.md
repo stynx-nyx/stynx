@@ -1,10 +1,10 @@
 # HTTP endpoint SLO and evidence contract
 
-[ADR-PERF-0001](../../law/adr/2026-10-10-http-performance-evidence.md) accepts the
-additive genuine HTTP producer for INV-PERF-001. This contract describes required
-implementation and evidence; the producer, complete mounted inventory and nominal
-measurements are not yet accepted as complete. Existing historical evidence stays
-unchanged.
+This contract describes how STYNX endpoints are identified and bound to the
+latency SLOs of INV-PERF-001, and the composition registry that keeps published
+API and SDK identities stable. It does not claim that any nominal HTTP measurement
+has run; the product performance gates are `pnpm test:perf` (cold-unit proxy) and
+the k6 hardening scenarios under `test/perf/k6`.
 
 ## Endpoint identity and SLO binding
 
@@ -21,7 +21,7 @@ silently reduce it. Include routes found only at runtime or in generated OpenAPI
 
 Every implemented non-public endpoint outside its exact documented bootstrap
 exclusion is required. The existing
-[bootstrap allow-list](../../law/invariants/RBAC-001-allowlist.json) names only
+[bootstrap allow-list](../framework/arch/invariants/RBAC-001-allowlist.json) names only
 three reference pre-auth operations. Preserve its current entries/justifications
 and each actual explicit public marker; do not add exclusions through a workload
 manifest. A public-tenant marker must retain its actual tenancy contract, rather
@@ -30,7 +30,7 @@ exact source authority and mounted identity and is independently checked. Merely
 unmounted, hard to seed, destructive, slow or unknown is not an exclusion.
 
 Default SLOs from
-[INV-PERF-001](../../law/invariants/INV-PERF-001.json) are:
+[INV-PERF-001](../framework/arch/invariants/INV-PERF-001.json) are:
 
 | Operation | p50      | p95       |
 | --------- | -------- | --------- |
@@ -43,7 +43,7 @@ misclassify a read implemented through POST or a GET side effect. Resolve effect
 from the actual handler contract; unknown effect blocks the manifest. Do not use
 the cold-unit proxy's 5000/9000 ms limits as HTTP SLOs.
 
-A source census on the 1.6.0 Architect checkpoint found 210 routes, seven carrying
+A source census on the 1.6.0 checkpoint found 210 routes, seven carrying
 its `Public` marker and 203 other candidates, including 44 reference routes.
 These counts are a discovery checkpoint, not a fixed cap or full runtime claim.
 The appendix enumerates those candidates so fixture coverage cannot silently be
@@ -149,7 +149,7 @@ alternative groups require explicit architectural composition mapping; otherwise
 refuse. This representation supplies no permission for a collision inside one
 running composition.
 
-Independent Inspector discovery found 223 source declarations including the eight
+Independent discovery found 223 source declarations including the eight
 domain declarations, with 215 in the current API-coverage source roots. The old
 line census omitted seven inline Preferences handlers and six inline Session
 Control handlers; the global OpenAPI operation projection overwrites four
@@ -160,9 +160,13 @@ below; no machine PASS is claimed from this document.
 
 ## Governed composition and published SDK identity registry
 
-Canonical authority is
-[http-api-compositions.json](../../law/policy/http-api-compositions.json), with
-[its closed schema](../../law/schemas/http-api-compositions.schema.json).
+The registry is
+[http-api-compositions.json](../framework/contracts/http-api-compositions.json), with
+[its closed schema](../framework/schemas/http-api-compositions.schema.json). The
+`@stynx-nyx/cli` API-coverage engine reads it from that path, or from
+`stynx.apiCoverage.compositionsPath` in `package.json` when set; repositories that
+still keep it at its former location in the removed `law` policy directory are
+read from there as a fallback.
 `schemaVersion`, `policyId`, `policyVersion`, `repositoryId`, `authority` and
 `scope` identify this declaration-alternative/ID-compatibility registry.
 `compatibilityBaseline` pins release 1.5.7, exact commit
@@ -177,7 +181,7 @@ and confined `artifactPath`. The initial entries are `offline-e6` and
 uppercase `method`, normalized OpenAPI `path` with named parameters,
 `primaryCompositionId` and complete unique `compositionIds`. Only the four
 explicit POST collision groups are admitted, with E6 primary. Additional groups
-require an Architect registry amendment; a source sort order cannot add authority.
+require a reviewed registry amendment; a source sort order cannot add authority.
 
 Validate the schema plus semantic identity: unique composition IDs/controller
 identities/artifact paths; known referenced composition IDs; primary membership;
@@ -220,7 +224,7 @@ Do not remove a published method or make its old valid invocation invalid merely
 because the discovery implementation improved. Independently compare the entire
 211-operation 1.5.7 primary roster and emitted SDK surface, not just the 26 entries;
 unchanged identities must also survive. Stale/reassigned mappings or duplicate
-output operation IDs are blocking. Adding mappings requires Architect review and
+output operation IDs are blocking. Adding mappings requires review and
 immutable published provenance; it cannot bless a new fixture's arbitrary ID.
 
 This registry does not assert that either controller has been mounted, that
@@ -228,265 +232,6 @@ inheritance is closed or that an HTTP workload ran. The later runtime producer
 must separately bind actual class/composition/config identities and reconcile all
 routes. Existing API source roots and the separate domain population stay as
 declared above. Schema-valid policy or generated variants alone cannot earn PASS.
-
-## Additive task and workload
-
-Proposed required node `test:http-performance`, runner
-`stynx-http-performance-v1`, repository-root cwd and argv
-`node scripts/run-http-performance.mjs --scenario all` are implementation
-obligations. Preserve the existing `test:performance` cold-unit node and every
-existing descriptor node/profile/dependency. Use existing `reference:apps` and
-`db:rls` prerequisites plus the actual additional dependency closure; do not
-substitute a dependency's cached PASS for fresh measurements. A partial scenario
-selector remains diagnostic and cannot produce complete evidence.
-
-The immutable workload manifest must map every required endpoint to a mounted
-composition, admitted setup and nominal measurement operation, specifying its
-arrival model/rate/duration/VUs and expected operation counts. Preserve these
-existing profiles:
-
-| Scenario       | Local rate/s | Duration | Local preallocated/max VUs | Hardening rate/s | Hardening preallocated/max VUs |
-| -------------- | -----------: | -------- | -------------------------- | ---------------: | ------------------------------ |
-| auth           |          100 | 5m       | 20/200                     |               10 | 4/25                           |
-| crud           |           10 | 10m      | 2/20                       |                4 | 4/25                           |
-| upload         |           50 | 5m       | 10/100                     |                5 | 4/25                           |
-| cascade-delete |           25 | 5m       | 10/100                     |                2 | 4/25                           |
-
-Added endpoint workloads must be explicitly reviewed and population-bound before
-a run; an unspecified workload is incomplete. Do not shorten the existing
-profiles, lower rates, skip endpoints or replace nominal measurements with a
-few smoke requests. Positive samples alone do not establish nominal load. Record
-configured arrivals and actual started/completed/dropped iterations and each
-endpoint's executed successful population. Missing operations, dropped iterations
-or unexplained under-execution block complete PASS. Any mathematical arrival
-rounding must be fixed in the workload declaration and report, not invented after
-a failing run.
-
-Preserve existing component and aggregate scenario thresholds:
-
-| Scenario       | Component p99 limits                                                  | HTTP p95  | Failure rate |
-| -------------- | --------------------------------------------------------------------- | --------- | ------------ |
-| auth           | auth verification < 10 ms                                             | < 500 ms  | < 0.01       |
-| crud           | data transaction < 2 ms; rate limit < 1 ms; idempotency lookup < 5 ms | < 750 ms  | < 0.02       |
-| upload         | storage presign < 50 ms                                               | < 1000 ms | < 0.02       |
-| cascade-delete | data transaction < 2 ms                                               | < 1000 ms | < 0.02       |
-
-The current workflow's presign environment value 500 conflicts with the accepted
-50 ms policy/default. A 500 ms run does not prove 50. The new producer enforces 50;
-any existing-workflow correction needs Engineer/Inspector ownership and the exact
-workflow authorization receipt. No threshold is raised by this contract.
-
-## Owned execution and actual distributions
-
-Use an isolated owned Compose project and a nonconflicting network/port plan.
-The canonical Compose currently publishes fixed ports; serialize against other
-fixture owners or use a reviewed confined override. Never stop/remove ambient
-stacks. For each auth, crud, upload and cascade-delete scenario, start a fresh
-owned reference stack, reach `/healthz` and `/readyz`, run the exact k6 scenario,
-validate new nonempty JSON/HTML outputs, compare required baselines and tear down
-owned volumes before the next scenario. Preserve campaign D24.45 isolation.
-Additional framework campaigns have the same declared ownership and cleanup
-obligation. Startup, readiness, measurement, baseline or teardown failure is
-blocking. Preserve rejected outputs for diagnosis.
-
-Measure full HTTP durations per method/normalized route/composition. Tag and
-export actual per-endpoint distributions with p50/med and p95, sample counts,
-throughput and failures, and optional p99. Aggregate scenario statistics cannot
-hide an endpoint breach. Custom response-header timings, warmup omission and the
-existing best-of-three idempotency component lookup remain honestly labeled
-component measurements and cannot substitute for full endpoint tails. Public
-login/probes and external S3 upload latency never fill protected endpoint cells.
-All functional checks and accepted success/status semantics remain required;
-failing application responses are not successful fast endpoint samples.
-
-Reject absent/nonfinite statistics, missing or zero required populations,
-failed/dropped checks, stale/cross-candidate summaries and incomplete profiles.
-The existing runner's nonempty-file check and zero exit alone are insufficient.
-Do not fabricate counters, infer latency from a build/unit duration, or accept a
-cached report as a new measurement.
-
-## Required read-only refusal witness
-
-The closed roster includes `GET /_probes/readonly-write` as the exact
-`expected-refusal` operation defined in
-[ADR-PERF-0001](../../law/adr/2026-10-10-http-performance-evidence.md#characterized-expected-refusal-operation).
-The authorized request must produce HTTP 500, `code: READONLY_VIOLATION` and
-message `Read-only transaction cannot execute a write statement` through the
-actual application/database path. Preserve its characterized envelope and
-source-produced context. No generic 500, other error, 2xx, rate-limit response
-or fabricated refusal qualifies. Existing unauthenticated, permission and
-rate-limit rejection tests remain separate required behavioral witnesses.
-
-Bind real-database full-visibility before/after snapshots and exact target
-queries for both missing and existing `tenancy.tenant_settings` target rows;
-prove the attempted insert/update did not change business state or `updated_at`.
-Use isolated owned fixture state without competing writers and independently
-check the refusal/rollback boundary. Error response assertions alone and an
-RLS-filtered empty result are insufficient. Declare incidental audit/rate-limit
-telemetry separately and keep the real guards active.
-
-Measure this operation's own full HTTP distribution, strict read p50 < 200 ms
-and p95 < 800 ms, sample counts, complete arrival execution and exact failure
-counts. Retain it in the required manifest and report. Any expected-status
-classification is confined to this exact added operation and cannot modify the
-existing four scenarios' response checks, failure budgets, thresholds or loads.
-An unexpected response still contributes a failure and cannot disappear from
-latency or population accounting. A matching fast error without the database
-proof cannot earn PASS.
-
-## Additional workload review boundary
-
-The accepted
-[supplemental endpoint workload](supplemental-endpoint-workload.md) schedules
-exactly 600 target requests at 2/s for 300 seconds, with 2 preallocated/10 maximum
-VUs, for each additional required operation and separately required semantic
-case. One owned composition and one measured case execute at a time by default.
-Setup/authentication/follow-up/cleanup traffic is separately budgeted and never
-fills the target samples. This profile is a new architecture choice, not a
-production demand forecast, calibration result or advance performance PASS.
-Actual weighted rolling-window quotas, tenant/client allocation, session expiry,
-real fixture transitions and DB/provider/host capacity must satisfy the linked
-contract before an immutable qualification manifest is bound. Bind the exact
-percentile algorithm before any qualifying run. Larger populations or concurrency
-need prospective review/binding; no retrospective adjustment may tune away an
-observed SLO failure. All existing four profiles and strict SLOs remain intact.
-
-INV-PERF-001 declares p50/p95 limits under nominal load; it does not prescribe a
-numeric HTTP sample minimum, rate, duration or VU count. The cold-unit proxy's
-five samples are unrelated. An added endpoint workload must therefore bind a
-reviewed sample and capacity model before measurement: exact per-operation
-arrival rate/duration/count, percentile calculation and minimum population,
-fixture capacity, resource/wave concurrency, session/permission/rate-limit
-budgets and setup/cleanup isolation. Review the actual transitive operation
-costs and representative data; a numeric envelope copied from another endpoint
-alone does not establish nominal load.
-
-Neither a few smoke requests nor a shared aggregate rate divided implicitly
-across the roster establishes each endpoint's required workload. Capacity
-calibration is diagnostic and non-promoting; bind the resulting reviewed
-manifest before a complete run. No rate, sample floor, duration, population or
-rounding may be reduced after a failed run to obtain PASS. Additional workload
-choices leave all four accepted scenario profiles and their gates unchanged.
-Until the exact additional envelope and fixture/resource capacity are reviewed
-and bound, the complete performance proof remains incomplete.
-
-## Baseline custody
-
-Preserve [ADR-HARDENING-0001](../../law/adr/2026-09-12-k6-baseline-comparison.md)
-and `test/perf/k6/baseline-reference.json`. Required component metrics are
-`auth_verify_duration_ms`, `data_tx_overhead_ms`, `storage_presign_duration_ms`,
-`ratelimit_overhead_ms` and `idempotency_lookup_ms`, in their applicable scenarios.
-Validate both required p95/p99 values before comparison. Preserve the rule:
-both tails must exceed the effective baseline by both >10% and >1 ms to count as
-degraded; the effective baseline is max(previous successful value, committed
-reference floor). Do not lower floors or alter the comparator's math.
-
-Bind the authenticated previous successful main run, exact artifact identity,
-scenario/profile, candidate/source identities and raw summary digests. An
-explicitly pre-acquired verified baseline can avoid network access during the
-measurement task. If fetching, admit only the required read-only authenticated
-transport and keep credentials out of logs/reports. Missing, expired or mismatched
-artifacts fail closed. First seed remains allowed only when actual discovery
-proves there was no prior successful main run. The helper's no-baseline and
-unusable-metric skips do not establish complete PASS.
-
-The prospective local-only exception in
-[ADR-PERF-0002](../../law/adr/2026-10-11-local-http-baseline-bootstrap.md)
-requires one predesignated complete non-promoting bootstrap, independent
-acceptance and immutable public retention, then a separately created complete
-passing comparison against that exact seed and the unchanged reference floors.
-It does not convert known main history into first-seed absence or change the
-existing hardening selector. No actuation precedes the reviewed policy/schema,
-selector and independent refusal tests required by that decision.
-
-Use the current workflow run's original `created_at` as the fixed discovery
-cutoff, including current reruns. From authenticated complete main-run discovery,
-select the latest prior-created successful run by creation time and run ID whose
-completion is proved strictly before the cutoff. Select the run before looking
-for its artifacts; a scenario-only run or missing artifact never permits an older
-substitute. If another prior-created main run has `run_attempt > 1` and
-`updated_at` after the cutoff, refuse unresolved historical rerun state until
-authenticated attempt history resolves it. If another successful main run was
-created at or before the cutoff and its completion timestamp equals the cutoff,
-refuse the ambiguous second-resolution order before considering an older run.
-Empty, deleted or truncated discovery cannot establish first seed in this
-repository with known prior successful runs.
-
-Read-only transport must authenticate the canonical repository/workflow and
-complete pagination, retain exact response/archive digests, and reject duplicate
-or truncated populations. Use HTTPS with credentials kept on the authenticated
-API origin and separated from redirected archive delivery. Validate the closed
-archive member roster and exact bytes before consuming summaries. Artifact API
-metadata alone does not establish the run attempt; retain
-`attemptVerified: false` until exact attempt provenance is independently proved.
-Metadata projection, ZIP parsing and comparison helpers alone confer no origin,
-transport or readiness verdict. Existing archives must retain their actual
-scenario/profile and executed thresholds; they cannot retroactively qualify
-complete endpoint coverage or the 50 ms presign gate.
-
-## Toolchain, inputs and admitted environment
-
-Bind the new producer, workload/SLO/route manifest and census/coverage producers;
-all k6 scripts/checks/reference floors; canonical reference Compose, role-init
-SQL, Dockerfile, migrations and setup; actual measured package/domain source and
-its transitive build closure; root manifests/lock/workspace/Turbo/TypeScript and
-shared tool configuration; descriptor, invariant and adoption/RC policies. Do not
-exclude backend/flow dependencies simply because the old proxy selects only
-ratelimit/reference paths. Broad source selectors remain valid until a narrower
-complete transitive closure is independently established.
-
-Actual execution identities include Node24, pnpm9.15.0, Docker CLI and Compose
-plugin, k6 (currently image `grafana/k6:0.49.0`), the built reference image and its
-actual runtime binary, PostgreSQL16, Redis7, LocalStack3.8.1 and cognito-local.
-Record resolved image digests/IDs and executable bytes through the supported
-protected toolchain mechanism. Moving tags, including Node24 and cognito-local
-latest, are not immutable identity. Do not invent unsupported map keys before
-published CLI/schema verification.
-
-Admit only consumed reviewed environment keys: Docker host/config/socket settings,
-`CI`, fixed `COMPOSE_BAKE=false`, explicit local base/readiness/S3 URLs and test
-tenant/email, the exact selected per-scenario rates/duration/VUs, presign50 and
-bound baseline identities. A private build may use a securely provisioned
-`NODE_AUTH_TOKEN_FILE`; never print/commit its value and always remove the owned
-temporary file. DB helper variables belong only if that actual producer consumes
-them. Refuse wildcard ambient K6/profile overrides; diagnostic override support
-in the old runner is not trusted-task permission. Record configured owner/app/
-reader roles accurately; the owned fixture's restricted `stynx_app` identity
-cannot be replaced by an owner connection or mislabeled independent reader proof.
-Use nonproduction fixture identities only, never invented provider approval.
-
-Docker/DB task effects require explicit supported local-write admission. No remote
-write is inferred. Final task/sensor field names, population identity and output
-contract must match verified published DEVAI2.4 and its registered binding. Update
-Architect adoption policy first and materialize through that CLI; never hand-edit
-`.devai/config`. No draft schema field or plain command exit can create a reading.
-
-## Required report and independent acceptance
-
-The producer emits `test/perf/k6/results/http-performance-report.json` plus raw
-scenario artifacts. Required structured fields/semantics are:
-
-- Report schema/version; exact candidate commit/tree; task descriptor, population,
-  workload, SLO and complete input digests; actual toolchain/container identities.
-- Selected nominal profile and owned composition identities; exact required,
-  executed and excluded endpoint rosters with exclusion authority; configured
-  versus actual iteration/operation counts and any dropped/failed samples.
-- Each endpoint's method/path/source/composition/effect, declared SLO authority,
-  actual full HTTP distribution/counts/success semantics and pass/fail result;
-  unchanged scenario/component threshold and functional-check outcomes.
-- Baseline run/head/artifact/source/profile identities, reference-floor digest,
-  comparison observations, raw JSON/HTML digests and exact output custody.
-- Readiness and owned cleanup results; final completeness and verdict. Missing
-  facts remain missing/refused; do not synthesize a PASS cell from exit0.
-
-Inspector regressions must independently reject missing routes/metrics, unknown
-inventory drift, public/external substitution, empty/shortened/partial populations,
-strict threshold equality, endpoint breaches hidden by aggregate success, stale
-or mismatched candidate/baseline reports, inappropriate first seeding, failed
-startup/cleanup and unbound task/output populations. Preserve comparison math and
-existing functional assertions. Real HTTP integration and complete fresh nominal
-measurement on the exact candidate are mandatory after successful adoption and
-ordinary role-separated implementation; this document is not that evidence.
 
 ## Source discovery appendix
 

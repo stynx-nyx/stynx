@@ -132,7 +132,7 @@ as a STYNX role or blanket privilege.
    unrecognized selo value.
 3. Emit those permissions in the Cognito token claim selected by the consumer;
    keep staff RBAC and tenant claims independent. The trigger and its policy
-   mapping need an Owner/Architect-approved authorization rule before use.
+   mapping need an Owner-approved authorization rule before use.
 4. Configure the adopter verifier to read the selected claim. PEC's composition
    root (`pec/apps/api/src/stynx-runtime.ts`) is the reference shape:
 

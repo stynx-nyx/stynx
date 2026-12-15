@@ -28,7 +28,7 @@ type IfMatchApi = {
 const api = backend as unknown as Partial<IfMatchApi>;
 const suppliedRequestId = '0197481e-7294-7c53-8b03-5c36d7c2831a';
 const uuidV7 = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
-const schema = JSON.parse(readFileSync(resolve(__dirname, '../../../../law/schemas/error-envelope.schema.json'), 'utf8')) as {
+const schema = JSON.parse(readFileSync(resolve(__dirname, '../../../../docs/framework/schemas/error-envelope.schema.json'), 'utf8')) as {
   required: string[];
   properties: Record<string, unknown>;
 };
