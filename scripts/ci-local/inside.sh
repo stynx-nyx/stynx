@@ -296,8 +296,13 @@ job_unit() {
   install_workspace_once
   # stynx-db-tests (test/db) and other database-backed unit suites need a
   # PostgreSQL service, as in the audit workflow's tier gate.
-  start_ci_postgres
-  status="$ci_postgres_status"
+  # @stynx-nyx/pdf renders through Playwright Chromium, as the audit
+  # workflow's tier gate installs before pnpm test.
+  run pnpm --filter @stynx-nyx/pdf exec playwright install --with-deps chromium || status=$?
+  if [[ "$status" -eq 0 ]]; then
+    start_ci_postgres
+    status="$ci_postgres_status"
+  fi
   if [[ "$status" -eq 0 ]]; then
     run pnpm test || status=$?
   fi
