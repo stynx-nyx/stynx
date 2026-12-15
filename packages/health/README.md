@@ -75,6 +75,9 @@ curl http://app:3000/readiness
 | `GET`  | `/info`      | bearer + `info:read` (if guarded) | App info (version, commit).                              |
 | `GET`  | `/metrics`   | bearer + `info:read` (if enabled) | Prometheus-style metrics.                                |
 
+Liveness and readiness probes (`GET`/`HEAD` `/healthz`, `/readyz`) may omit
+`X-Request-Id` (D-072); every other route still requires it.
+
 ### Types / Interfaces
 
 | Export               | Description                                                                  |

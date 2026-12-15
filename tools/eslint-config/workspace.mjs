@@ -30,7 +30,7 @@ const allowedDependencies = {
   data: ['core'],
   'feature-flags': [],
   flow: ['auth', 'backend', 'core', 'data', 'idempotency'],
-  health: [],
+  health: ['core'],
   i18n: ['auth', 'contracts', 'core', 'data', 'idempotency'],
   idempotency: ['contracts', 'data'],
   'integration-adapter': [],
