@@ -2,7 +2,8 @@
 '@stynx-nyx/auth': minor
 '@stynx-nyx/idempotency': minor
 '@stynx-nyx/core': minor
-'@stynx-nyx/health': patch
+'@stynx-nyx/health': minor
+'@stynx-nyx/backend': patch
 '@stynx-nyx/i18n': patch
 '@stynx-nyx/angular-i18n': patch
 '@stynx-nyx/cli': minor
@@ -17,3 +18,7 @@
 - `@stynx-nyx/i18n`: locale resolution no longer turns an id-less probe into a 500 (#424).
 - `@stynx-nyx/angular-i18n`: `stynxIntlDate` formats `YYYY-MM-DD` as a civil date in every time zone; impossible dates render empty.
 - `@stynx-nyx/cli`: `stynx migrate status|up|down|redo --migrations-dir`, falling back to the installed `@stynx-nyx/data` platform migrations (#423).
+- `@stynx-nyx/backend`: `AuthContextGuard` honours `@Public()` and answers `InvalidCredentialError` with 401.
+- `@stynx-nyx/health`: `readinessDetails: 'omit'` keeps a public failing `/readyz` to `{ status: 'error' }`.
+- `@stynx-nyx/core`: opt-in `requestId.mintWhenAbsent` mints a UUIDv7 request id for listed routes whose callers cannot send `X-Request-Id`.
+- `@stynx-nyx/idempotency`: `fingerprintMismatchCode` adds a consumer error code to the key-reuse error body.
