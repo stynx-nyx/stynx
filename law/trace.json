@@ -7689,8 +7689,56 @@
       "suite": "unit",
       "invariant_ids": ["INV-CORE-001"],
       "lifecycle": "supported",
-      "assertion_count": 49,
-      "assertion_digest_sha256": "c2099827000a1030222ea7d5ddfbfeb580168abd055493603b8242c232c07210"
+      "assertion_count": 57,
+      "assertion_digest_sha256": "e05f59c3629d8cf46b4f1af9b5d95defae1a3f9abd974bebae02e4eb86e35bf3"
+    },
+    {
+      "path": "packages/backend/test/integration/auth-context-public-route.integration.spec.ts",
+      "suite": "int",
+      "invariant_ids": ["INV-CORE-001", "INV-ERROR-001", "INV-RBAC-001"],
+      "lifecycle": "supported",
+      "assertion_count": 12,
+      "assertion_digest_sha256": "29669d387d6610846e2fcf3af6dabae61c0fca163c4bec4de3c9e5c9d38821b4"
+    },
+    {
+      "path": "packages/backend/test/unit/auth-context.guard-public-route.spec.ts",
+      "suite": "unit",
+      "invariant_ids": ["INV-CORE-001", "INV-RBAC-001", "INV-TENANCY-001"],
+      "lifecycle": "supported",
+      "assertion_count": 23,
+      "assertion_digest_sha256": "1575269319811806e418d7f4f211e2833d448905fc3bad9fc861748c5d750022"
+    },
+    {
+      "path": "packages/core/test/integration/request-id-mint.integration.spec.ts",
+      "suite": "int",
+      "invariant_ids": ["INV-CORE-001", "INV-TENANCY-001"],
+      "lifecycle": "supported",
+      "assertion_count": 26,
+      "assertion_digest_sha256": "0e24144b8c2af6f54c6a173ba3386cc205c00ab7489d2bc4ce34534bb076bc73"
+    },
+    {
+      "path": "packages/core/test/unit/request-id-mint.spec.ts",
+      "suite": "unit",
+      "invariant_ids": ["INV-CORE-001"],
+      "lifecycle": "supported",
+      "assertion_count": 52,
+      "assertion_digest_sha256": "7b2082ae1f9607d2c94c2b1c554623d8fcd86bae434a83ea7e669389da823c08"
+    },
+    {
+      "path": "packages/health/test/integration/health.readiness-details.spec.ts",
+      "suite": "int",
+      "invariant_ids": ["INV-CORE-001", "INV-COVERAGE-001", "INV-ERROR-001"],
+      "lifecycle": "supported",
+      "assertion_count": 10,
+      "assertion_digest_sha256": "65c760fec0db424cc0381d5d234741f7ee879efff3e9cf325aefd2ceaf460588"
+    },
+    {
+      "path": "packages/health/test/unit/health.readiness-details.spec.ts",
+      "suite": "unit",
+      "invariant_ids": ["INV-CORE-001"],
+      "lifecycle": "supported",
+      "assertion_count": 8,
+      "assertion_digest_sha256": "63f055693b8980b4ff43104ed494e140d32f7e7fef95627d94881e7a2dcd10ca"
     }
   ],
   "suites": {

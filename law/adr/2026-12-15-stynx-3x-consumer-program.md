@@ -58,3 +58,22 @@ red since 2026-10-05.
   neither.
 - Branches superseded by `main` or by this program are archived as tags and
   removed only by the Owner.
+
+## Amendment 2026-12-15 — adoption findings folded into 3.1.0
+
+Adapting DETRAN and TEAT to the 3.1.0 candidate surfaced five more gaps,
+closed in the same release:
+
+- `AuthContextGuard` (backend) honours `@Public()` and answers
+  `InvalidCredentialError` with 401 instead of 500.
+- `@stynx-nyx/health` gains `readinessDetails` (`'expose'` default, `'omit'`
+  for public deployments) so a public `/readyz` need not leak dependency
+  errors.
+- `@stynx-nyx/core` gains `requestId.mintWhenAbsent`. This narrows the
+  "never synthesise a request id" rule (SM-15) only for routes a consumer
+  lists explicitly, for callers that cannot send `X-Request-Id` (external
+  webhooks, `EventSource`). Minted ids are UUIDv7, echoed and flagged as
+  `requestIdServerMinted`; an invalid header is still rejected and the
+  default stays strict.
+- `@stynx-nyx/idempotency` gains `fingerprintMismatchCode`, so a consumer
+  catalogue code can accompany the 409/422 key-reuse error.
