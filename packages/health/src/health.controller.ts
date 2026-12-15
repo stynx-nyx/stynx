@@ -37,7 +37,8 @@ export class StynxHealthController {
   /**
    * Liveness and readiness are public: orchestrators and load balancers probe
    * them without a bearer token, also under a globally registered
-   * `StynxAuthGuard` (stynx-nyx/stynx#429).
+   * `StynxAuthGuard` (stynx-nyx/stynx#429). Set `readinessDetails: 'omit'`
+   * so a failing `/readyz` does not expose dependency error details.
    */
   @SetMetadata(STYNX_PUBLIC_ROUTE, true)
   @Get('/healthz')
@@ -54,7 +55,9 @@ export class StynxHealthController {
       return await this.healthService.readiness();
     } catch (error) {
       if (error instanceof HealthCheckError) {
-        throw new ServiceUnavailableException(error.causes);
+        throw new ServiceUnavailableException(
+          this.options.readinessDetails === 'omit' ? { status: 'error' } : error.causes,
+        );
       }
       throw error;
     }
