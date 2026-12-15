@@ -65,8 +65,8 @@ red since 2026-10-05.
   the framework; the product and engineering ADRs moved to `docs/adr/`. See
   git history for the removed records.
 - Phase 1 lands the consumer fixes with regressions, the public API baseline
-  updates and a 3.1.0 changeset; fixed-group peer ranges move to
-  `workspace:^` so a minor no longer forces a major.
+  updates and a 3.1.0 changeset; fixed-group peers stay `workspace:*` and
+  `pnpm version-packages` corrects Changesets' peer over-promotion to a minor.
 - 3.1.0 is published from a clean `pnpm release:check` run through the
   Changesets publication path.
 - Branches superseded by `main` or by this program are archived as tags and

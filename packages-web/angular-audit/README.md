@@ -128,11 +128,11 @@ _None._
 - `@angular/core`: `>=22.0.0 <23`
 - `@angular/forms`: `>=22.0.0 <23`
 - `@angular/router`: `>=22.0.0 <23`
-- `@stynx-nyx/angular`: `workspace:^`
-- `@stynx-nyx/angular-auth`: `workspace:^`
-- `@stynx-nyx/angular-i18n`: `workspace:^`
-- `@stynx-nyx/angular-ui`: `workspace:^`
-- `@stynx-nyx/sdk`: `workspace:^`
+- `@stynx-nyx/angular`: `workspace:*`
+- `@stynx-nyx/angular-auth`: `workspace:*`
+- `@stynx-nyx/angular-i18n`: `workspace:*`
+- `@stynx-nyx/angular-ui`: `workspace:*`
+- `@stynx-nyx/sdk`: `workspace:*`
 
 ### Development-only dependencies
 
