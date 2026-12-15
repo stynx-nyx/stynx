@@ -1,5 +1,30 @@
 # @stynx-nyx/cli
 
+## 3.1.0
+
+### Minor Changes
+
+- aa3ea03: 3.1.0: consumer defect fixes for the DETRAN and TEAT adopters, and the minor that carries S10 SM-05/SM-12 (see `s10-sm05-sm12-app-guc-boundaries.md`).
+
+  - `@stynx-nyx/idempotency`: `replayableStatus`, `persistClientErrors` and `fingerprintMismatchStatus` options. Defaults are unchanged; `persistClientErrors: false` lets a corrected retry run after a 4xx, and `fingerprintMismatchStatus: 409` answers key reuse with a different body as a conflict.
+  - `@stynx-nyx/auth`: `StynxAuthGuard` answers 403 `TENANT_ACCESS_DENIED` for a token whose `tenant_id` has no platform tenant (#428), through the cached `TenantDirectory` port (`STYNX_TENANT_DIRECTORY`, `DatabaseTenantDirectory`, `tenantDirectory` option; `null` disables it). Cognito and STYNX JWT `audience` accept `string | readonly string[]`.
+  - `@stynx-nyx/core`: exports `STYNX_PUBLIC_ROUTE`; `@stynx-nyx/auth` re-exports it under the same name.
+  - `@stynx-nyx/health`: `/healthz` and `/readyz` are public under a global `StynxAuthGuard` (#429).
+  - `@stynx-nyx/i18n`: locale resolution no longer turns an id-less probe into a 500 (#424).
+  - `@stynx-nyx/angular-i18n`: `stynxIntlDate` formats `YYYY-MM-DD` as a civil date in every time zone; impossible dates render empty.
+  - `@stynx-nyx/cli`: `stynx migrate status|up|down|redo --migrations-dir`, falling back to the installed `@stynx-nyx/data` platform migrations (#423).
+  - `@stynx-nyx/backend`: `AuthContextGuard` honours `@Public()` and answers `InvalidCredentialError` with 401.
+  - `@stynx-nyx/health`: `readinessDetails: 'omit'` keeps a public failing `/readyz` to `{ status: 'error' }`.
+  - `@stynx-nyx/core`: opt-in `requestId.mintWhenAbsent` mints a UUIDv7 request id for listed routes whose callers cannot send `X-Request-Id`.
+  - `@stynx-nyx/idempotency`: `fingerprintMismatchCode` adds a consumer error code to the key-reuse error body.
+
+### Patch Changes
+
+- 4524ee5: `verify-api-coverage` reads the HTTP API composition registry from `docs/framework/contracts/http-api-compositions.json` (schema `docs/framework/schemas/http-api-compositions.schema.json`) by default. Set `stynx.apiCoverage.compositionsPath` (and optionally `compositionsSchemaPath`) in `package.json` or `.stynxrc.json` to use another location. Repositories that keep the registry at the former `law/policy/http-api-compositions.json` (schema `law/schemas/http-api-compositions.schema.json`) are still read from there when the default file is absent. A missing registry is now refused only when a registry path is configured or a composition schema is present; the `law/constitution.md` sentinel is no longer consulted. The patch bump folds into the fixed group's 3.1.0 minor.
+- b8d6cfd: Require the patched Zod 4.6.6 runtime in packages that depend on Zod and refresh the fixed package group with the dependency security remediation. Update workspace dependency overrides within their existing majors for body-parser, fast-uri, multer, serialize-javascript, and undici.
+- Updated dependencies [b8d6cfd]
+  - @stynx-nyx/privacy@3.1.0
+
 ## 3.0.0
 
 ### Patch Changes
