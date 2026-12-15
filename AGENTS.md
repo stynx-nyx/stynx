@@ -63,8 +63,16 @@ Report pre-existing failures separately from failures your change introduced.
 2. Run `pnpm package-readmes:write` after dependency bumps.
 3. Run `pnpm version-packages`.
 4. Run `pnpm release:check`.
-5. Publish through `pnpm release:publish:ci` or the `release` workflow, only
-   when the Owner asks for it.
+5. Before publishing, with a `read:packages` token, run
+   `node scripts/verify-release-policy.mjs --registry-monotonicity --candidate-from-policy`.
+   It is a pre-publication check: it requires the candidate version to be
+   absent from the registry, so it fails once the release is out.
+6. Publish through `pnpm release:publish:ci` or the `release` workflow, only
+   when the Owner asks for it. Push the per-package tags and `v<version>`.
+7. Verify after publishing with
+   `npm view @stynx-nyx/<package> dist-tags --registry=https://npm.pkg.github.com`
+   (`latest` is the new version); the publication receipts in
+   `.artifacts/publication/` record each package's integrity.
 
 ## Decisions
 
