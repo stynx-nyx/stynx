@@ -7,7 +7,8 @@ import {
 } from '@nestjs/common';
 import { APP_FILTER, APP_INTERCEPTOR } from '@nestjs/core';
 import { ClsModule, ClsService } from 'nestjs-cls';
-import { normalizeRequestId } from './request-id.js';
+import { generateRequestId, normalizeRequestId } from './request-id.js';
+import { mayMintRequestId, RequestIdMintRegistrar } from './request-id-mint.js';
 import { isProbeRequest, requestIdRejection } from './request-id-rejection.js';
 import type { CoreClsStore } from './request-context.js';
 import type { ZodTypeAny } from 'zod';
@@ -40,6 +41,7 @@ const STYNX_CLS_MODULE = ClsModule.forRoot({
     setup: (
       cls: ClsService<CoreClsStore>,
       request: {
+        app?: unknown;
         headers: Record<string, unknown>;
         method?: string;
         originalUrl?: string;
@@ -48,12 +50,16 @@ const STYNX_CLS_MODULE = ClsModule.forRoot({
       },
     ) => {
       // A missing id is rejected exactly like an invalid one, before any guard
-      // (authentication included) runs; no id is ever synthesised (SM-15).
+      // (authentication included) runs; no id is synthesised by default (SM-15).
       // Only a liveness/readiness probe may omit it, and then runs without a
-      // request context (D-072).
+      // request context (D-072). A route the application listed in
+      // `requestId.mintWhenAbsent` (webhooks, EventSource) gets a
+      // server-minted UUIDv7 instead, flagged `requestIdServerMinted`; a
+      // present but invalid id is still rejected there.
       const rawRequestId = request.headers['x-request-id'];
       if (rawRequestId === undefined && isProbeRequest(request)) return;
-      const requestId = normalizeRequestId(rawRequestId);
+      const serverMinted = mayMintRequestId(request);
+      const requestId = serverMinted ? generateRequestId() : normalizeRequestId(rawRequestId);
       if (!requestId) throw requestIdRejection();
       const rawLocale = request.headers['accept-language'];
       const locale = typeof rawLocale === 'string' ? rawLocale.split(',')[0]?.trim() : undefined;
@@ -61,6 +67,7 @@ const STYNX_CLS_MODULE = ClsModule.forRoot({
         requestId,
         startedAt: new Date(),
         ...(locale ? { locale } : {}),
+        ...(serverMinted ? { requestIdServerMinted: true as const } : {}),
       });
       request.res?.setHeader('X-Request-Id', requestId);
     },
@@ -128,6 +135,7 @@ export class StynxCoreModule {
         StynxConfigService,
         SecretLoader,
         SystemContext,
+        RequestIdMintRegistrar,
         {
           provide: APP_INTERCEPTOR,
           useClass: RequestContextInterceptor,

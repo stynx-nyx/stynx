@@ -2,6 +2,7 @@ import { GetParametersByPathCommand, SSMClient, type SSMClientConfig } from '@aw
 import { Inject, Injectable, Optional } from '@nestjs/common';
 import { z, type ZodTypeAny } from 'zod';
 import { ConfigOwnershipViolationError, ConfigurationValidationError } from './errors.js';
+import type { StynxRequestIdOptions } from './request-id-mint.js';
 import { STYNX_CORE_CONFIG, STYNX_CORE_OPTIONS } from './tokens.js';
 
 export interface StynxSsmOptions {
@@ -18,6 +19,11 @@ export interface StynxCoreModuleOptions<TSchema extends ZodTypeAny = ZodTypeAny>
   defaults?: Partial<z.input<TSchema>>;
   ssm?: StynxSsmOptions;
   secretCacheTtlMs?: number;
+  /**
+   * Request-id policy. `mintWhenAbsent` is the opt-in list of routes whose
+   * callers cannot send `X-Request-Id`; see `StynxRequestIdOptions`.
+   */
+  requestId?: StynxRequestIdOptions;
 }
 
 export type ConfigOwner = string;

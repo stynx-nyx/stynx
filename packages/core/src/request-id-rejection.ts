@@ -5,8 +5,9 @@ export const REQUEST_ID_INVALID_MESSAGE_KEY = 'REQUEST_ID_INVALID';
 
 /**
  * The single rejection for a missing or invalid `X-Request-Id` (S-70, D-014).
- * Every request must carry a client-minted UUIDv7; STYNX never synthesises
- * one. The body carries exactly `code`, `messageKey` and `requestId`, with
+ * Every request must carry a client-minted UUIDv7; STYNX synthesises one only
+ * on routes the application opted in through `requestId.mintWhenAbsent`, and
+ * only when the header is absent (see `request-id-mint.ts`). The body carries exactly `code`, `messageKey` and `requestId`, with
  * `requestId: null` because no valid id exists to echo.
  */
 export function requestIdRejection(): BadRequestException {

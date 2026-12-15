@@ -5,7 +5,8 @@ import {
   NestInterceptor,
 } from '@nestjs/common';
 import { Observable, type Subscription } from 'rxjs';
-import { normalizeRequestId } from './request-id.js';
+import { generateRequestId, normalizeRequestId } from './request-id.js';
+import { mayMintRequestId } from './request-id-mint.js';
 import { isProbeRequest, requestIdRejection } from './request-id-rejection.js';
 import type { RequestContextState } from './request-context.js';
 import { RequestContextMutator } from './request-context.js';
@@ -33,6 +34,7 @@ interface ResponseLike {
 }
 
 interface RequestLike {
+  app?: unknown;
   headers: Record<string, unknown>;
   method?: string;
   originalUrl?: string;
@@ -72,7 +74,12 @@ export class RequestContextInterceptor implements NestInterceptor {
     if (requestedId === undefined && isProbeRequest(request)) {
       return next.handle();
     }
-    const requestId = requestedId ? normalizeRequestId(requestedId) : undefined;
+    // Opt-in only (`requestId.mintWhenAbsent`): an absent id on a listed route
+    // is minted here; a present but invalid one is still rejected (SM-15).
+    const serverMinted = mayMintRequestId(request);
+    const requestId = serverMinted
+      ? generateRequestId()
+      : requestedId ? normalizeRequestId(requestedId) : undefined;
 
     if (!requestId) {
       throw requestIdRejection();
@@ -92,6 +99,7 @@ export class RequestContextInterceptor implements NestInterceptor {
       ...(actorId ? { actorId } : {}),
       ...(sessionId ? { sessionId } : {}),
       ...(locale ? { locale } : {}),
+      ...(serverMinted ? { requestIdServerMinted: true as const } : {}),
     };
 
     response.setHeader('X-Request-Id', seed.requestId);
