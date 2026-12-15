@@ -100,3 +100,27 @@ export function expandPermissionWildcards(grants: string[], universe: string[]):
 function escapeRegex(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&');
 }
+
+/**
+ * Normalises a configured JWT audience to the accepted list. `undefined` or an
+ * empty string means "no audience check" (the historical string behaviour); an
+ * empty list or a blank entry is a configuration error, because it would
+ * silently accept no token or any token depending on the verifier.
+ */
+export function acceptedAudiences(
+  expected: string | readonly string[] | undefined,
+  option = 'audience',
+): readonly string[] | undefined {
+  if (expected === undefined || expected === '') return undefined;
+  if (typeof expected === 'string') return [expected];
+  if (expected.length === 0 || !expected.every((entry) => typeof entry === 'string' && entry.length > 0)) {
+    throw new Error(`${option} must be a non-empty string or a non-empty list of non-empty strings`);
+  }
+  return [...expected];
+}
+
+/** Whether a token `aud` claim (string or list, RFC 7519 §4.1.3) names any accepted audience. */
+export function audienceClaimMatches(aud: unknown, accepted: readonly string[]): boolean {
+  if (typeof aud === 'string') return accepted.includes(aud);
+  return Array.isArray(aud) && aud.some((entry) => typeof entry === 'string' && accepted.includes(entry));
+}

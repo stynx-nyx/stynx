@@ -5,7 +5,7 @@ import { SessionJwtSigningService } from '@stynx-nyx/sessions';
 import { InvalidCredentialError } from '@stynx-nyx/contracts';
 import { STYNX_AUTH_OPTIONS } from './tokens.js';
 import type { ResolvedStynxAuthModuleOptions, StynxAccessTokenClaims } from './types.js';
-import { decodeJwtClaims, verifyJwtWithJwk } from './utils.js';
+import { audienceClaimMatches, decodeJwtClaims, verifyJwtWithJwk } from './utils.js';
 
 interface CachedKeySet {
   expiresAt: number;
@@ -71,7 +71,15 @@ export class StynxJwtValidator {
     if (payload.iss !== this.options.stynx.issuer) {
       throw new InvalidCredentialError('STYNX token issuer mismatch');
     }
-    if (this.options.stynx.audience && payload.aud !== this.options.stynx.audience) {
+    // A string audience keeps its exact-match semantics; a list (validated by
+    // resolveAuthOptions) accepts a token whose `aud` names any of its entries.
+    const audience = this.options.stynx.audience;
+    if (
+      audience &&
+      (typeof audience === 'string'
+        ? payload.aud !== audience
+        : !audienceClaimMatches(payload.aud, audience))
+    ) {
       throw new InvalidCredentialError('STYNX token audience mismatch');
     }
 

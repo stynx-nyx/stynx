@@ -55,7 +55,8 @@ alone. On the request path it verifies the JWT (signature against the JWKS,
 issuer, audience, `exp`, `nbf`), requires the `sub`, `sid`, `tenant_id`, `exp`,
 `perms` and `roles` claims, and checks `sid` against the in-memory
 `SessionRevocationList` from `@stynx-nyx/sessions`. It reads no session record,
-`PermissionCache`, Redis key or SQL row. `request.principal.permissions` and
+`PermissionCache` or Redis key; its only lookup is the cached tenant existence
+check described below. `request.principal.permissions` and
 `request.principal.roles` are the token's `perms` and `roles` claims, so
 `PermissionGuard`, `@RequirePermissions` and `@RequireRoles` (all/any) evaluate
 claims only.
@@ -79,6 +80,49 @@ claims only.
 
 `PermissionCache` and its backends stay exported for inspection endpoints and
 existing callers. The guard does not use them.
+
+## Tenant existence check
+
+A verified token can still name a `tenant_id` that is no tenant of the platform
+(stynx-nyx/stynx#428). `StynxAuthGuard` refuses such a token with **403**
+`TENANT_ACCESS_DENIED` before it attaches any principal, instead of letting the
+handler fail later with 404 or a 500 foreign-key error. On an optional
+`@PublicTenantRoute`, the token is ignored and the request is served nominally,
+as for a revoked session.
+
+- **Port.** The guard asks the `TenantDirectory` provided under
+  `STYNX_TENANT_DIRECTORY` (`exists({ tenantId, actorId })`).
+- **Default.** `StynxAuthModule.forRoot` provides `DatabaseTenantDirectory` when
+  `@stynx-nyx/data`'s `Database` is available. It reads `tenancy.tenants` in a
+  read-only `app`-role transaction scoped to the looked-up tenant, so the
+  table's isolation policy shows at most that row. An id that is not a UUID is
+  answered "unknown" without a query. Without `Database`, there is no check.
+- **Override.** `forRoot({ tenantDirectory })` replaces the default with your
+  own directory; `tenantDirectory: null` turns the check off.
+- **Cache.** Each guard instance caches answers in memory per tenant: known for
+  60 s, unknown for 5 s, at most 10 000 entries (oldest evicted first).
+  Concurrent misses for one tenant share one lookup. The directory is therefore
+  consulted on a cache miss, not on every request. A directory failure
+  propagates (it is not cached and not read as "unknown").
+- **Scope.** The check is existence only. Tenant lifecycle state (`suspended`,
+  `archived`) and membership stay with `@stynx-nyx/tenancy`'s
+  `TenantContextInterceptor`.
+
+## Audience lists
+
+`cognito.audience` and `stynx.audience` (and `CognitoTokenVerifier`'s
+`audience`) accept a string or a non-empty list of strings. With a list, a token
+is accepted when its `aud` claim (a string or a list) names any listed audience;
+for `CognitoTokenVerifier`, `client_id` and `azp` also count. Use a list when
+several Cognito app clients call the same API. The string form keeps its
+previous behavior. An empty list or a blank entry is a configuration error.
+
+## Public routes outside this package
+
+`STYNX_PUBLIC_ROUTE` is defined in `@stynx-nyx/core` and re-exported here under
+the same name, so packages that do not depend on `@stynx-nyx/auth` can mark a
+route public with `SetMetadata(STYNX_PUBLIC_ROUTE, true)`; the guards honour it
+exactly like `@Public()`.
 
 ## Legacy configuration examples
 
@@ -195,12 +239,13 @@ export class OrdersController {
 
 ### Tokens (decorator metadata keys)
 
-| Export                   | Used to                           |
-| ------------------------ | --------------------------------- |
-| `STYNX_PUBLIC_ROUTE`     | Metadata key for `@Public()`.     |
-| `STYNX_SYSTEM_ROUTE`     | Metadata key for `@System()`.     |
-| `STYNX_READONLY_ROUTE`   | Metadata key for `@ReadOnly()`.   |
-| `STYNX_PERMISSION_ROUTE` | Metadata key for `@Permission()`. |
+| Export                   | Used to                                                            |
+| ------------------------ | ------------------------------------------------------------------ |
+| `STYNX_PUBLIC_ROUTE`     | Metadata key for `@Public()` (re-exported from `@stynx-nyx/core`). |
+| `STYNX_TENANT_DIRECTORY` | Injection token of the guard's `TenantDirectory`.                  |
+| `STYNX_SYSTEM_ROUTE`     | Metadata key for `@System()`.                                      |
+| `STYNX_READONLY_ROUTE`   | Metadata key for `@ReadOnly()`.                                    |
+| `STYNX_PERMISSION_ROUTE` | Metadata key for `@Permission()`.                                  |
 
 ## Configuration
 

@@ -9,13 +9,15 @@ import { URL } from 'node:url';
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore
 import type { JWTPayload, JWTVerifyGetKey } from 'jose';
+import { acceptedAudiences, audienceClaimMatches } from './utils.js';
 import { InvalidCredentialError, type AuthVerificationResult, type Principal, type TokenVerifier } from '@stynx-nyx/contracts';
 
 const INVALID_TOKEN_CODES = new Set(['ERR_JWT_CLAIM_VALIDATION_FAILED', 'ERR_JWT_EXPIRED', 'ERR_JWT_INVALID', 'ERR_JWS_INVALID', 'ERR_JWS_SIGNATURE_VERIFICATION_FAILED', 'ERR_JOSE_ALG_NOT_ALLOWED']);
 
 export interface CognitoTokenVerifierOptions {
   issuer: string;
-  audience?: string;
+  /** Accepted `aud`/`client_id`/`azp` value, or a list of which any one is accepted. */
+  audience?: string | readonly string[];
   jwksUri?: string;
   enforceTokenUse?: 'id' | 'access';
   roleClaims?: string[];
@@ -37,10 +39,12 @@ export class CognitoTokenVerifier implements TokenVerifier {
   private readonly roleClaims: string[];
   private readonly permissionClaims: string[];
   private readonly tenantClaims: string[];
+  private readonly audiences: readonly string[] | undefined;
   private jwks: JWTVerifyGetKey | null = null;
 
   constructor(private readonly options: CognitoTokenVerifierOptions) {
     this.jwksUri = options.jwksUri ?? `${options.issuer}/.well-known/jwks.json`;
+    this.audiences = acceptedAudiences(options.audience);
     this.roleClaims = options.roleClaims ?? ['cognito:groups', 'roles'];
     this.permissionClaims = options.permissionClaims ?? ['permissions'];
     this.tenantClaims = options.tenantClaims ?? ['tenants', 'custom:tenant_id', 'https://stynx.dev/tenant'];
@@ -123,18 +127,16 @@ export class CognitoTokenVerifier implements TokenVerifier {
   }
 
   private assertAudience(payload: JWTPayload): void {
-    const expected = this.options.audience;
+    const expected = this.audiences;
     if (!expected) return;
 
-    const aud = payload.aud;
     const clientId = this.readString(payload, 'client_id');
     const azp = this.readString(payload, 'azp');
 
     const matches =
-      (typeof aud === 'string' && aud === expected) ||
-      (Array.isArray(aud) && aud.includes(expected)) ||
-      clientId === expected ||
-      azp === expected;
+      audienceClaimMatches(payload.aud, expected) ||
+      (clientId !== null && expected.includes(clientId)) ||
+      (azp !== null && expected.includes(azp));
 
     if (!matches) {
       throw new InvalidCredentialError('Token audience mismatch');

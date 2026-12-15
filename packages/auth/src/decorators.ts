@@ -1,7 +1,9 @@
 import { applyDecorators, SetMetadata } from '@nestjs/common';
 import { STYNX_PUBLIC_TENANT_ROUTE, type PublicTenantRouteOptions } from '@stynx-nyx/contracts';
+import { STYNX_PUBLIC_ROUTE } from '@stynx-nyx/core';
 
-export const STYNX_PUBLIC_ROUTE = Symbol('STYNX_PUBLIC_ROUTE');
+/** Re-exported from `@stynx-nyx/core`, where packages without an auth dependency read it. */
+export { STYNX_PUBLIC_ROUTE };
 export const STYNX_SYSTEM_ROUTE = Symbol('STYNX_SYSTEM_ROUTE');
 export const STYNX_READONLY_ROUTE = Symbol('STYNX_READONLY_ROUTE');
 export const STYNX_PERMISSION_ROUTE = Symbol('STYNX_PERMISSION_ROUTE');
