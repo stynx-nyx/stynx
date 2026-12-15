@@ -178,10 +178,12 @@ class MutationEvidenceError extends Error {
   }
 }
 
+/** @param {string} value */
 function unsafeCredential(value) {
   return CREDENTIAL_PATTERNS.some((pattern) => pattern.test(value));
 }
 
+/** @param {string} value */
 function normalizeRepositoryPath(value, repoRoot) {
   const normalizedRoot = resolve(repoRoot).replaceAll('\\', '/').replace(/\/$/u, '');
   const normalizedValue = value.replaceAll('\\', '/');
@@ -192,6 +194,7 @@ function normalizeRepositoryPath(value, repoRoot) {
   return value;
 }
 
+/** @param {string} value @param {string} knownPath */
 function normalizeKnownPathInText(value, knownPath) {
   let result = '';
   let cursor = 0;
@@ -213,6 +216,7 @@ function normalizeKnownPathInText(value, knownPath) {
   return result;
 }
 
+/** @param {string} value */
 function normalizeRepositoryPathsInText(value, repoRoot) {
   const normalizedRoot = resolve(repoRoot).replaceAll('\\', '/').replace(/\/$/u, '');
   const normalizedValue = value.replaceAll('\\', '/');
@@ -223,6 +227,7 @@ function normalizeRepositoryPathsInText(value, repoRoot) {
   return normalizeKnownPathInText(withoutRepositoryFileUrls, normalizedRoot);
 }
 
+/** @param {string} value */
 function sanitizeString(value, repoRoot) {
   if (Buffer.byteLength(value, 'utf8') > MAX_TEXT_BYTES) {
     throw new MutationEvidenceError(
