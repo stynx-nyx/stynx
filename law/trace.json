@@ -1989,8 +1989,8 @@
       "suite": "unit",
       "invariant_ids": ["INV-CORE-001"],
       "lifecycle": "supported",
-      "assertion_count": 52,
-      "assertion_digest_sha256": "a61266fedbaf128a140749fd8b7ca83a13d7536ad6327385ba870c0427cb5e40"
+      "assertion_count": 79,
+      "assertion_digest_sha256": "bbadef5059fafec8bd24fe594b6b16bf374f1a75780e36b0bbc473e13033a725"
     },
     {
       "path": "packages-web/angular-i18n/test/testing.spec.ts",
@@ -2949,8 +2949,8 @@
       "suite": "unit",
       "invariant_ids": ["INV-CORE-001"],
       "lifecycle": "supported",
-      "assertion_count": 56,
-      "assertion_digest_sha256": "80be8ba358b5cf5de3af0acdbf861b7ae321dfdb97775fdc74cc0c1e9a26704a"
+      "assertion_count": 60,
+      "assertion_digest_sha256": "c767e521e930def6257d49f8db3e5370323279962347ca8cce154e2e18c7077d"
     },
     {
       "path": "packages/cli/test/cli.spec.ts",
@@ -2973,8 +2973,8 @@
       "suite": "unit",
       "invariant_ids": ["INV-CORE-001"],
       "lifecycle": "supported",
-      "assertion_count": 40,
-      "assertion_digest_sha256": "07bbdbacfb97aab43a2d85807cfab8bb8ea346160ad6d413dd55e4c7beb8d98b"
+      "assertion_count": 48,
+      "assertion_digest_sha256": "0842c971db4d284daa484103d25444d51d92ded467f49855ac43d8a795c57621"
     },
     {
       "path": "packages/contracts/test/contracts.test.mjs",
@@ -7651,6 +7651,46 @@
       "lifecycle": "supported",
       "assertion_count": 3,
       "assertion_digest_sha256": "043c818fccb26d30405a8bf7128fe017dd5623acd68dbe858a1be7fe1934ec31"
+    },
+    {
+      "path": "packages/auth/test/unit/audience-list.spec.ts",
+      "suite": "unit",
+      "invariant_ids": ["INV-CORE-001", "INV-RBAC-001", "INV-TENANCY-001"],
+      "lifecycle": "supported",
+      "assertion_count": 34,
+      "assertion_digest_sha256": "26b1bde91737d549ac52501459aeec4fa5ee90e75dbb26eea3dd4942adf3f72f"
+    },
+    {
+      "path": "packages/auth/test/unit/tenant-directory.spec.ts",
+      "suite": "unit",
+      "invariant_ids": ["INV-CORE-001", "INV-RBAC-001", "INV-TENANCY-001"],
+      "lifecycle": "supported",
+      "assertion_count": 46,
+      "assertion_digest_sha256": "cb07289a33741f31c1e87d30a7f787386b5b5a504e215bb54376fdf15f600675"
+    },
+    {
+      "path": "packages/health/test/wiring/probes-without-request-id.wiring-spec.ts",
+      "suite": "unit",
+      "invariant_ids": ["INV-CORE-001"],
+      "lifecycle": "supported",
+      "assertion_count": 7,
+      "assertion_digest_sha256": "24751c74c304382472de679d31c775fd3733fdd9176e30624a245f43478ba4af"
+    },
+    {
+      "path": "packages/i18n/test/unit/locale-without-request-frame.spec.ts",
+      "suite": "unit",
+      "invariant_ids": ["INV-CORE-001", "INV-TENANCY-001"],
+      "lifecycle": "supported",
+      "assertion_count": 3,
+      "assertion_digest_sha256": "7076a225f18961dc461d70e7c52800f29fcf4ae2bbd43f60d6520b78f455ef84"
+    },
+    {
+      "path": "packages/idempotency/test/unit/idempotency.client-error-policy.spec.ts",
+      "suite": "unit",
+      "invariant_ids": ["INV-CORE-001"],
+      "lifecycle": "supported",
+      "assertion_count": 49,
+      "assertion_digest_sha256": "4801af1345ed4f01089b55343e1ea2d4456875d19ae64ce4fd9ddffbf63b3753"
     }
   ],
   "suites": {
