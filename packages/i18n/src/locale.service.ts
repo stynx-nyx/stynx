@@ -1,6 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { ModuleRef } from '@nestjs/core';
-import { RequestContext, RequestContextMutator } from '@stynx-nyx/core';
+import {
+  RequestContext,
+  RequestContextMutationError,
+  RequestContextMutator,
+} from '@stynx-nyx/core';
 import { Database } from '@stynx-nyx/data';
 import { CatalogService } from './catalog.service.js';
 import { hasI18nTenantAdmission } from './tenant-context.js';
@@ -25,7 +29,7 @@ export class LocaleService {
       .map((entry) => entry.split(';')[0]?.trim())
       .find((entry) => entry && supported.includes(entry));
     if (preferredFromHeader) {
-      requestContextMutator.patch({ locale: preferredFromHeader });
+      patchActiveLocale(requestContextMutator, preferredFromHeader);
       return preferredFromHeader;
     }
 
@@ -44,13 +48,13 @@ export class LocaleService {
         { role: 'reader', readonly: true, replica: false },
       );
       if (tenantLocale) {
-        requestContextMutator.patch({ locale: tenantLocale });
+        patchActiveLocale(requestContextMutator, tenantLocale);
         return tenantLocale;
       }
     }
 
     const fallback = this.catalogService.defaultLocale();
-    requestContextMutator.patch({ locale: fallback });
+    patchActiveLocale(requestContextMutator, fallback);
     return fallback;
   }
 
@@ -70,5 +74,21 @@ export class LocaleService {
 
   private requestContextMutator(): RequestContextMutator {
     return this.moduleRef.get(RequestContextMutator, { strict: false });
+  }
+}
+
+/**
+ * Records the resolved locale on the request context. Probes and other
+ * requests that run without a request frame (for example an id-less
+ * `GET /healthz`, see stynx-nyx/stynx#424) still get a locale: core refuses the
+ * mutation with `RequestContextMutationError`, and only that refusal is ignored.
+ */
+function patchActiveLocale(requestContextMutator: RequestContextMutator, locale: string): void {
+  try {
+    requestContextMutator.patch({ locale });
+  } catch (error) {
+    if (!(error instanceof RequestContextMutationError)) {
+      throw error;
+    }
   }
 }
