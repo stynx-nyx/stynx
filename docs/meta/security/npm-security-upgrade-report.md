@@ -1,6 +1,10 @@
 # Dependency security upgrade report — 2026-09-28
 
-**Current role:** Architect. **Scope:** STYNX frozen pnpm dependency graph at
+> **Historical note (2026-12-15):** this is a dated report. Its mentions of DEVAI, role
+> sessions, the assertion trace and the signed local RC describe the tooling of its date; STYNX
+> removed DEVAI on 2026-12-15 ([ADR-PROGRAM-0001](../../adr/2026-12-15-stynx-3x-consumer-program.md) D7).
+
+**Scope:** STYNX frozen pnpm dependency graph at
 `64d7906682d00ea929e1b48cb7b67e477a46766a`. The repository procedure is
 `tools/npm-security-upgrade-auditor/SKILL.md`. This report separates observed
 advisories from the verification of a future lockfile update.

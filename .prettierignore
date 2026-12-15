@@ -7,7 +7,6 @@ pnpm-lock.yaml
 **/yarn.lock
 
 # Generated output, never hand-formatted.
-.devai/**
 **/dist/**
 **/coverage/**
 **/.turbo/**

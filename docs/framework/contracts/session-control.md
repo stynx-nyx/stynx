@@ -1,7 +1,7 @@
 # Session Control Contract v1
 
 **Status:** Architecture contract.
-**Decision:** [ADR-SESSIONS-0001](../../../law/adr/ADR-SESSIONS-0001-provider-neutral-session-control.md).
+**Decision:** [ADR-SESSIONS-0001](../../adr/ADR-SESSIONS-0001-provider-neutral-session-control.md).
 **Target:** additive `@stynx-nyx/sessions/control` and
 `@stynx-nyx/angular-sessions` surfaces.
 

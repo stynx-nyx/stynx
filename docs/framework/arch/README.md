@@ -1,11 +1,8 @@
 # Architecture
 
-**Authority:** Architect (Constitution Article 6).
-
 This directory is the canonical engineering-specification substrate for stynx.
 It explains the framework invariants, runtime topology, reference applications,
-infrastructure, and package documentation expectations that Engineers and
-Inspectors actuate against.
+infrastructure, and package documentation expectations that implementation and tests follow.
 
 ## Entry Points
 
@@ -19,11 +16,10 @@ Inspectors actuate against.
 - [Reference App Data/RBAC](reference-app-data-rbac.md) — reference data model,
   permissions, and route-binding evidence.
 
-## Invariants And Trace
+## Invariants
 
-- [`law/invariants`](../../../law/invariants/) contains the canonical active STYNX invariants such as
+- [`docs/framework/arch/invariants`](invariants/) contains the canonical active STYNX invariants such as
   `INV-RBAC-001`, `INV-PRIVACY-001`, `INV-CORE-001` (umbrella; renamed from `INV-PACKAGES-001`), and Flow invariants.
-- [`law/trace.json`](../../../law/trace.json) maps invariant anchors to code and sensor surfaces.
 
 ## Related Substrates
 

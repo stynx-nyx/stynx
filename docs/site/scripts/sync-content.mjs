@@ -162,6 +162,8 @@ function copySchemaJsonDirAsDocs(sourceDir, targetDir) {
   const entries = readdirSync(sourceDir, { withFileTypes: true })
     .filter((entry) => entry.isFile() && entry.name.endsWith('.schema.json'))
     .sort((left, right) => left.name.localeCompare(right.name));
+  // The generated index replaces the source README (both would claim the index route).
+  rmSync(resolve(outDir, targetDir, 'README.md'), { force: true });
   const rows = entries.map((entry) => {
     const schema = JSON.parse(readFileSync(resolve(sourceDir, entry.name), 'utf8'));
     const slug = entry.name.replace(/\.schema\.json$/u, '');
@@ -169,7 +171,7 @@ function copySchemaJsonDirAsDocs(sourceDir, targetDir) {
   });
   writeDoc(
     join(targetDir, 'index.md'),
-    `# Schemas\n\nCanonical adopter-owned schemas mirrored from \`law/schemas\`.\n\n| Name | Title | Description |\n|---|---|---|\n${rows.join('\n')}\n`,
+    `# Schemas\n\nCanonical adopter-owned schemas mirrored from \`docs/framework/schemas\`.\n\n| Name | Title | Description |\n|---|---|---|\n${rows.join('\n')}\n`,
     'Schemas',
   );
   for (const entry of entries) {
@@ -217,7 +219,7 @@ function publicMarkdownContent(content) {
 function rewriteGeneratedDocLinks(content) {
   return content
     .replace(
-      /\]\(\.\.\/\.\.\/docs\/performance\/([^)\s#]+)\.md((?:#[^)]+)?)\)/gu,
+      /\]\((?:\.\.\/)+(?:docs\/)?performance\/([^)\s#]+)\.md((?:#[^)]+)?)\)/gu,
       '](/docs/framework/performance/$1$2)',
     )
     .replace(/\/docs\/framework\/glossary\/?/gu, '/docs/glossary/')
@@ -230,18 +232,18 @@ function rewriteGeneratedDocLinks(content) {
       '`G-013 — Background-job patterns`',
     )
     .replace(/\]\(\.\/glossary\/?\)/gu, '](/docs/glossary/)')
-    .replace(/\]\((?:\.\.\/)+law\/glossary\/(?:README\.md)?\)/gu, '](/docs/glossary/)')
-    .replace(/\]\((?:\.\.\/)+law\/adr\/(?:README\.md)?\)/gu, '](/docs/adr/)')
+    .replace(/\]\((?:\.\.\/)*glossary\.md((?:#[^)]+)?)\)/gu, '](/docs/glossary/$1)')
+    .replace(/\]\((?:\.\.\/)+adr\/(?:README\.md)?\)/gu, '](/docs/adr/)')
     .replace(
-      /\]\((?:\.\.\/)+product\/drafts\/blueprints\/(?:README\.md)?\)/gu,
-      '](/docs/product/drafts/blueprints/)',
+      /\]\((?:\.\.\/)*(?:framework\/)?product\/blueprints\/(?:README\.md)?\)/gu,
+      '](/docs/product/blueprints/)',
     )
-    .replace(/\]\((?:\.\.\/)+law\/invariants\/?\)/gu, '](/docs/law/invariants/)')
-    .replace(/\]\(\.\.\/invariants\/?\)/gu, '](/docs/law/invariants/)')
-    .replace(/\]\(draft\/blueprints\/?\)/gu, '](/docs/product/drafts/blueprints/)')
+    .replace(/\]\((?:\.\.\/)*(?:framework\/)?arch\/invariants\/?\)/gu, '](/docs/invariants/)')
+    .replace(/\]\(\.\.\/invariants\/?\)/gu, '](/docs/invariants/)')
+    .replace(/\]\(blueprints\/(?:README\.md)?\)/gu, '](/docs/product/blueprints/)')
     .replace(/\]\((?:\.\.\/)+meta\/adr\/?\)/gu, '](/docs/adr/)')
     .replace(/\]\((?:\.\.\/)+meta\/adr\/([^\)\s#]+)\.md((?:#[^)]+)?)\)/gu, '](/docs/adr/$1$2)')
-    .replace(/\]\((?:\.\.\/)+law\/adr\/([^\)\s#]+)\.md((?:#[^)]+)?)\)/gu, '](/docs/adr/$1$2)')
+    .replace(/\]\((?:\.\.\/)+adr\/([^\)\s#]+)\.md((?:#[^)]+)?)\)/gu, '](/docs/adr/$1$2)')
     .replace(/\]\(\.\.\/arch\/invariants\/?\)/gu, '](/docs/framework/arch/invariants)')
     .replace(/\]\(\.\.\/arch\/README\.md((?:#[^)]+)?)\)/gu, '](/docs/arch$1)')
     .replace(
@@ -699,13 +701,11 @@ copyMarkdownDirTransformed(resolve(repoRoot, 'docs/contracts'), 'contracts', (co
 copyMarkdownDirTransformed(resolve(repoRoot, 'docs/security'), 'security', (content) =>
   publicMarkdownContent(content),
 );
-copyMarkdownDirTransformed(resolve(repoRoot, 'docs/glossary'), 'glossary', (content) =>
-  publicMarkdownContent(content),
-);
+writeSpecificDoc(resolve(repoRoot, 'docs/framework/glossary.md'), 'glossary/index.md', 'Glossary');
 copyMarkdownDirTransformed(resolve(repoRoot, 'docs/ops'), 'ops', (content) =>
   publicMarkdownContent(content),
 );
-copyMarkdownDirTransformed(resolve(repoRoot, 'docs/adr'), 'adr', (content) =>
+copyMarkdownDirTransformedWithIndex(resolve(repoRoot, 'docs/adr'), 'adr', (content) =>
   publicMarkdownContent(content),
 );
 syncPublicStynxDocs();
@@ -726,15 +726,13 @@ copyMarkdownDirTransformed(
   'framework/performance',
   (content) => publicMarkdownContent(content),
 );
-copyMarkdownDirTransformedWithIndex(resolve(repoRoot, 'law/glossary'), 'glossary', (content) =>
-  publicMarkdownContent(content),
-);
-copyMarkdownDirTransformedWithIndex(resolve(repoRoot, 'law/adr'), 'adr', (content) =>
-  publicMarkdownContent(content),
-);
-copyJsonDirAsDocs(resolve(repoRoot, 'law/invariants'), 'law/invariants', 'Canonical Invariants');
 copyJsonDirAsDocs(
-  resolve(repoRoot, 'product/use-cases'),
+  resolve(repoRoot, 'docs/framework/arch/invariants'),
+  'invariants',
+  'Canonical Invariants',
+);
+copyJsonDirAsDocs(
+  resolve(repoRoot, 'docs/framework/product/use-cases'),
   'product/use-cases',
   'Canonical Use Cases',
 );
@@ -751,11 +749,6 @@ copyMarkdownDirTransformedWithIndex(
   resolve(repoRoot, 'docs/meta/templates'),
   'templates',
   (content) => publicMarkdownContent(content),
-);
-writeSpecificDoc(
-  resolve(repoRoot, 'docs/reference/law.md'),
-  'reference/law.md',
-  'DEVAI Constitution',
 );
 writeReadmeDoc(
   resolve(repoRoot, 'reference/api/README.md'),
@@ -787,14 +780,15 @@ syncPackageReadmes(
 );
 // R15 follow-up: surface tool packages on the published site. Tools live under
 // @stynx-internal/* (create-stynx-app) or @stynx-nyx/* (eslint-config,
-// migration-linter, tsconfig; DEVAI v3 SM-02/03/04). Internal scripts without a package.json
+// migration-linter, tsconfig). Internal scripts without a package.json
 // (ci-local, repo-config, stryker, npm-security-upgrade-auditor) are
 // intentionally skipped — they're not published packages.
 syncPackageReadmes(
   'tools',
   'tools',
   (name) =>
-    typeof name === 'string' && (name.startsWith('@stynx-internal/') || name.startsWith('@stynx-nyx/')),
+    typeof name === 'string' &&
+    (name.startsWith('@stynx-internal/') || name.startsWith('@stynx-nyx/')),
 );
 syncSpecs();
 
@@ -825,20 +819,9 @@ for (const section of ['start', 'framework', 'adopters', 'reference', 'meta']) {
     publicMarkdownContent(content),
   );
 }
-copySchemaJsonDirAsDocs(resolve(repoRoot, 'law/schemas'), 'framework/schemas');
-writeReadmeDoc(
-  resolve(repoRoot, 'product/README.md'),
-  'product/index.md',
-  (content) => publicMarkdownContent(content),
-  'Product',
-);
-copyMarkdownDirTransformedWithIndex(
-  resolve(repoRoot, 'product/drafts'),
-  'product/drafts',
-  (content) => publicMarkdownContent(content),
-);
+copySchemaJsonDirAsDocs(resolve(repoRoot, 'docs/framework/schemas'), 'framework/schemas');
 copyJsonDirAsDocs(
-  resolve(repoRoot, 'product/drafts/blueprints'),
-  'product/drafts/blueprints',
+  resolve(repoRoot, 'docs/framework/product/blueprints'),
+  'product/blueprints',
   'Draft Blueprints',
 );

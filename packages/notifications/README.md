@@ -266,7 +266,7 @@ StynxNotificationsModule.forRoot({
 - [`@stynx-nyx/logging`](/docs/packages/logging/) — optional `StynxLogger` used for delivery state logs.
 - [`@stynx-nyx/jobs`](/docs/packages/jobs/) — not a dependency; a job handler is one way for a host to invoke `NotificationDispatchPort`.
 
-Contract and decision: `docs/framework/contracts/notifications-api.md` and `law/adr/ADR-NOTIFICATIONS-0001-delivery-capability.md`.
+Contract and decision: `docs/framework/contracts/notifications-api.md` and `docs/adr/ADR-NOTIFICATIONS-0001-delivery-capability.md`.
 
 <!-- stynx:generated-dependencies:start -->
 

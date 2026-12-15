@@ -35,10 +35,10 @@ and expansion admission appropriate to their tool.
 
 ## Maintenance and acceptance
 
-[ADR-SECURITY-FORK-0001](../../law/adr/2026-10-10-maintained-braces-security-fork.md)
-assigns maintenance to the STYNX repository. Engineer owns the fork and exact
-binding; Inspector owns independent installed-package parity, deep/cyclic AST,
-array and pattern regressions; Auditor reviews the changed guards independently.
+[ADR-SECURITY-FORK-0001](../../docs/adr/2026-10-10-maintained-braces-security-fork.md)
+assigns maintenance to the STYNX repository. Each change to the fork and its
+exact binding carries independent installed-package parity, deep/cyclic AST,
+array and pattern regressions, and an independent review of the changed guards.
 Acceptance records must cite exact patched source hashes and actual execution.
 This file records the required contract, not a pre-issued passing review.
 

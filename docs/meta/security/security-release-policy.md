@@ -1,7 +1,5 @@
 # Security Release Policy
 
-**Authority:** Architect (Constitution Article 6).
-
 This policy defines the release-security lane for STYNX framework packages.
 `pnpm security:audit` (`pnpm audit --prod` with the time-boxed exception of
 ADR-SECURITY-AUDIT-0001) remains required, but it is only one control in the lane.
@@ -80,7 +78,7 @@ Every dependency PR must show:
 
 ## Maintained tooling security forks
 
-[ADR-SECURITY-FORK-0001](../../../law/adr/2026-10-10-maintained-braces-security-fork.md)
+[ADR-SECURITY-FORK-0001](../../adr/2026-10-10-maintained-braces-security-fork.md)
 records the real local braces/cache remediation, provenance, fixed structural limits
 and independent acceptance/maintenance requirements. Fork identities and exact
 overrides must resolve to demonstrated patched bytes. An advisory-range change

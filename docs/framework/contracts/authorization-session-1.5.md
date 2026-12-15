@@ -1,6 +1,6 @@
 # Authorization and session policy in STYNX 1.5.0
 
-This is the Architect contract for CTG-0003, UPS-AUTHZ-01…07 and
+This is the contract for CTG-0003, UPS-AUTHZ-01…07 and
 UPS-SES-01…03 in DETRAN C-0002. OD-S15-01 makes every item required in
 1.5.0. The design extends the existing packages; it does not import
 consumer code. Defaults preserve existing applications using the built-in

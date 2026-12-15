@@ -10,7 +10,7 @@ Stored values are overrides on top of configured defaults, at key granularity. A
 
 What it does not do: it does not accept additional categories or keys, it does not store email, legal identifiers or other personal or product-domain data, it does not authenticate requests (the host applies its own guard), and it does not create its database table.
 
-The normative contract is `docs/framework/contracts/preferences-api.md`; the decision is `law/adr/ADR-PREFERENCES-0001-tenant-subject-preferences.md`.
+The normative contract is `docs/framework/contracts/preferences-api.md`; the decision is `docs/adr/ADR-PREFERENCES-0001-tenant-subject-preferences.md`.
 
 ## Audience
 

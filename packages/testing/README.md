@@ -151,7 +151,7 @@ expect(user).toEqual(archiveAwareEqual({ id: 'u1', email: 'seed@b.com' }));
 
 ## Common pitfalls
 
-- **No `DATABASE_URL`** — `createTestApp` throws `createTestApp requires DATABASE_URL ...`. Start PostgreSQL for the declared runtime (bare) or run the checks with `DEVAI_RUNTIME=docker` so the rail starts its Compose service; the harness never falls back to the other mode.
+- **No `DATABASE_URL`** — `createTestApp` throws `createTestApp requires DATABASE_URL ...`. Start PostgreSQL and export `DATABASE_URL` before running the checks; the harness never starts a database itself.
 - **Forgetting `ctx.teardown()`** — leaves the per-app database on the server. Use `afterAll` to call it.
 - **Schema migration ordering** — `sql` runs in order, but if your schema depends on extensions (e.g. `pgcrypto`), include `CREATE EXTENSION` first.
 - **Running `withRequest()` outside an `await`** — the request frame is async-local; calls outside the callback don't see the frame.

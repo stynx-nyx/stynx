@@ -126,8 +126,7 @@ commit as `candidate_sha`, set `publish: true`, and have the Owner-controlled
 commit, checked-out commit, or current `origin/main` differ. Registry credentials
 are scoped to install and publication steps.
 
-Documentation publication remains a local, human-authorized act as required by
-DEVAI documentation governance. `node scripts/publish-docs-site.mjs prepare`
+Documentation publication remains a local, human-authorized act. `node scripts/publish-docs-site.mjs prepare`
 builds an exact `main` candidate with no tracked or untracked drift into an
 external bundle and records the repository, commit, Git tree, every file
 digest, and aggregate site digest.
@@ -153,10 +152,10 @@ result is described as shipped.
 
 ## Prospective STYNX 1.6.0 bounded publication
 
-The Owner's 2026-10-11 [bounded publication decision](../../../law/adr/2026-10-11-bounded-1.6.0-publication.md)
-preserves the fifteen-node signed local RC, ordinary static/security/product and
+The Owner's 2026-10-11 bounded publication decision (removed with the DEVAI
+records; see git history) kept the ordinary static/security/product and
 coverage checks, strict protected integration and exact-main publication controls.
-Published DEVAI 2.6.0 is sufficient for that lane. No k6 or mutation campaign is
+No k6 or mutation campaign is
 executed for this publication. HTTP/k6 evidence is NOT_OBSERVED, mutation is
 NOT_RUN, and the actual audit observation remains non-promoting; no complete
 performance or fully green scorecard is claimed. Consumer/provider acceptance and

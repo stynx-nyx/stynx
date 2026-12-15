@@ -2,7 +2,7 @@
 
 `@TransactionalCommand` was introduced in the published STYNX 1.5.0. It was
 not present in RC1/RC2. Its own rejection bodies align with the existing
-`law/schemas/error-envelope.schema.json`:
+`docs/framework/schemas/error-envelope.schema.json`:
 `statusCode`, `errorCode`, `message`, `requestId`, optional `details`, and
 `retryable`. `X-Request-Id` equals `requestId` on those rejections.
 

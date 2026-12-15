@@ -8,7 +8,7 @@
 // (tiered floor + target). The resolved triplet drives Stryker's
 // thresholds.{high, low, break}.
 //
-// CI / PR split modes (see law/adr/2026-05-21-mutation-thresholds-tiered.md)
+// CI / PR split modes (see docs/adr/2026-05-21-mutation-thresholds-tiered.md)
 // --------------------------------------------------------------------------
 // `STRYKER_INCREMENTAL` (env) is the split-mode knob:
 //   - unset / 'true'  → incremental: true.  Use for local dev iteration and
@@ -39,7 +39,7 @@
 // are thin HTTP → service forwarders; their literal route paths and
 // permission strings are exercised by integration tests via supertest, not
 // by unit specs. Mutating them under unit mocks produces low-signal
-// survivors and dilutes the report (see audit MUTATION_AUDIT_2026-05-19.md
+// survivors and dilutes the report (see the 2026-05-19 mutation audit in git history
 // finding #11). Packages that genuinely have branching logic inside a
 // controller may opt back in by overriding `mutate`.
 import { existsSync, readdirSync, rmSync } from 'node:fs';
@@ -74,9 +74,10 @@ export function createStrykerConfig({
   const tempDirName = '.stryker-tmp';
   cleanStrykerBackups(tempDirName);
 
-  const resolved = typeof threshold === 'number'
-    ? { break: threshold, high: threshold, low: Math.max(60, threshold - 10) }
-    : getMutationThresholds(packageName);
+  const resolved =
+    typeof threshold === 'number'
+      ? { break: threshold, high: threshold, low: Math.max(60, threshold - 10) }
+      : getMutationThresholds(packageName);
 
   return {
     packageManager: 'pnpm',
@@ -96,12 +97,7 @@ export function createStrykerConfig({
     vitest: {
       configFile: vitestConfig,
     },
-    reporters: [
-      'clear-text',
-      'progress',
-      'html',
-      'json',
-    ],
+    reporters: ['clear-text', 'progress', 'html', 'json'],
     thresholds: {
       high: resolved.high,
       low: resolved.low,

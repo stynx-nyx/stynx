@@ -5,7 +5,10 @@ import { fileURLToPath } from 'node:url';
 import { resolve, dirname } from 'node:path';
 import { format } from 'prettier';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const source = readFileSync(resolve(root, 'law/schemas/offline-import.schema.json'), 'utf8');
+const source = readFileSync(
+  resolve(root, 'docs/framework/schemas/offline-import.schema.json'),
+  'utf8',
+);
 const schema = JSON.parse(source);
 function validateClosedObjects(node) {
   if (node === null || typeof node !== 'object') return;

@@ -1,6 +1,5 @@
 # Flow Architecture
 
-**Authority:** Architect (Constitution Article 6).
 **Status:** Draft for the PORM-to-STYNX Flow port.
 
 Flow is a reusable workflow framework for tenant-scoped business processes. It is not a CMS feature, and generic Flow code must never reference CMS, PORM opportunity, proposal, engagement, or any other host-domain concept directly. Host applications attach domain meaning through an adapter contract.

@@ -1,7 +1,7 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.5",
-  "serialNumber": "urn:uuid:11c133dd-135c-434b-8f66-d3a7afa8f3c1",
+  "serialNumber": "urn:uuid:1e3b046d-d777-4873-8913-bf905f63af4d",
   "version": 1,
   "metadata": {
     "timestamp": "2026-05-29T00:00:00.000Z",
@@ -27,7 +27,7 @@
     "properties": [
       {
         "name": "stynx:pnpm-lock-sha256",
-        "value": "11c133dd135cd34b2f66d3a7afa8f3c1b54c9d0cd3f962be70e15a9c8a737e63"
+        "value": "1e3b046dd777e8736913bf905f63af4db6df825be4edb08c36fc051239b81a07"
       },
       {
         "name": "stynx:package-manager",
@@ -48,20 +48,6 @@
           "value": "tools/create-stynx-app/template"
         }
       ]
-    },
-    {
-      "type": "library",
-      "name": "@aarusso-nyx/devai",
-      "version": "2.6.2",
-      "scope": "required",
-      "licenses": [
-        {
-          "license": {
-            "id": "Apache-2.0"
-          }
-        }
-      ],
-      "purl": "pkg:npm/@aarusso-nyx%2fdevai@2.6.2"
     },
     {
       "type": "library",

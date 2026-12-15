@@ -1,7 +1,5 @@
 # Support Policy
 
-**Authority:** Architect (Constitution Article 6).
-
 STYNX supports one active framework line for MVP adopters.
 
 ## Supported Runtime Matrix

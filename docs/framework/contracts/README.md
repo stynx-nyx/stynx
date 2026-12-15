@@ -1,7 +1,5 @@
 # Contracts
 
-**Authority:** Architect (Constitution Article 6).
-
 This directory is the canonical contract substrate for stynx. Contracts are the
 stable shapes that packages, reference applications, and consumer applications
 can compile or validate against without importing implementation internals.

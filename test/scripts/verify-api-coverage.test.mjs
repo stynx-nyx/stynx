@@ -319,8 +319,10 @@ export class UntrustedController {
   );
 });
 
-const compositionPolicyPath = 'law/policy/http-api-compositions.json';
-const compositionSchemaPath = 'law/schemas/http-api-compositions.schema.json';
+const compositionPolicyPath = 'docs/framework/contracts/http-api-compositions.json';
+const compositionSchemaPath = 'docs/framework/schemas/http-api-compositions.schema.json';
+const legacyCompositionPolicyPath = 'law/policy/http-api-compositions.json';
+const legacyCompositionSchemaPath = 'law/schemas/http-api-compositions.schema.json';
 const contractPath = 'docs/framework/contracts/openapi.json';
 
 function writeFixtureFile(fixture, relativePath, value) {
@@ -794,6 +796,61 @@ test('governed API generation refuses a missing composition policy before output
   withRegisteredFixture((fixture) => {
     rmSync(join(fixture, compositionPolicyPath));
     assertRefusesBeforeOutput(fixture, /policy|registry|required|missing/iu);
+  }));
+
+function moveFixtureFile(fixture, from, to) {
+  writeFixtureFile(fixture, to, readFileSync(join(fixture, from)));
+  rmSync(join(fixture, from));
+}
+
+function assertCompositionOutput(fixture, policy) {
+  const result = invokeCoverage(fixture, undefined, true);
+  assert.equal(result.status, 0, result.stderr);
+  for (const { artifactPath } of policy.compositions)
+    assert.ok(existsSync(join(fixture, artifactPath)), `${artifactPath} must be generated`);
+  const strict = invokeCoverage(fixture, ['--strict', '--json'], true);
+  assert.equal(strict.status, 0, strict.stdout + strict.stderr);
+}
+
+test('API composition registry falls back to the legacy law/policy location', () =>
+  withRegisteredFixture((fixture, policy) => {
+    moveFixtureFile(fixture, compositionPolicyPath, legacyCompositionPolicyPath);
+    moveFixtureFile(fixture, compositionSchemaPath, legacyCompositionSchemaPath);
+    assertCompositionOutput(fixture, policy);
+  }));
+
+test('API composition registry at the default location wins over a legacy copy', () =>
+  withRegisteredFixture((fixture, policy) => {
+    writeFixtureFile(fixture, legacyCompositionPolicyPath, '{ "not": "a registry" }\n');
+    assertCompositionOutput(fixture, policy);
+  }));
+
+test('a legacy registry without its schema refuses before output', () =>
+  withRegisteredFixture((fixture) => {
+    moveFixtureFile(fixture, compositionPolicyPath, legacyCompositionPolicyPath);
+    rmSync(join(fixture, compositionSchemaPath));
+    assertRefusesBeforeOutput(fixture, /schema is missing/iu);
+  }));
+
+test('package.json apiCoverage.compositionsPath selects the composition registry', () =>
+  withRegisteredFixture((fixture, policy) => {
+    const configured = 'config/api/compositions.json';
+    moveFixtureFile(fixture, compositionPolicyPath, configured);
+    writeFixtureFile(fixture, 'package.json', {
+      type: 'module',
+      stynx: { apiCoverage: { compositionsPath: configured } },
+    });
+    assertCompositionOutput(fixture, policy);
+  }));
+
+test('a configured composition registry that is missing refuses before output', () =>
+  withRegisteredFixture((fixture) => {
+    rmSync(join(fixture, compositionSchemaPath));
+    writeFixtureFile(fixture, 'package.json', {
+      type: 'module',
+      stynx: { apiCoverage: { compositionsPath: 'config/api/absent.json' } },
+    });
+    assertRefusesBeforeOutput(fixture, /policy is missing: config\/api\/absent\.json/iu);
   }));
 
 test('composition schema refuses a reference with an unverified sibling constraint', () =>

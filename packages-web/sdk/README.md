@@ -91,7 +91,7 @@ stynx-sdk-codegen --check --input docs/framework/contracts/openapi.json \
   --output packages-web/sdk/src/generated   # verify only: exit 0 match, 1 drift; writes nothing
 ```
 
-This re-runs the package's `stynx-sdk-codegen` bin against the backend's contract. Commit the regenerated `src/generated/`; the check form is what CI and DEVAI's `generated` node run.
+This re-runs the package's `stynx-sdk-codegen` bin against the backend's contract. Commit the regenerated `src/generated/`; the check form is what CI runs.
 
 ## Common pitfalls
 

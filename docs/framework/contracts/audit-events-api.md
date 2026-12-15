@@ -1,6 +1,5 @@
 # Audit Events API Contract
 
-**Authority:** Architect (Constitution Article 6).
 **Status:** Accepted for FE-E E.5-E.8.
 
 This contract defines the frontend-facing HTTP routes for

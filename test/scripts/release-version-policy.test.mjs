@@ -19,7 +19,6 @@ import {
 import { tmpdir } from 'node:os';
 import { delimiter, dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import test from 'node:test';
-import { isDeepStrictEqual } from 'node:util';
 import { parse as parseYaml } from 'yaml';
 
 import {
@@ -42,20 +41,6 @@ import {
 } from '../../scripts/lib/unified-rebaseline.mjs';
 import { discoverMutationRoster } from '../../scripts/lib/mutation-roster.mjs';
 import {
-  classifyReleaseContext,
-  isFinalVersionedCandidate,
-  isSixthStablePatchVersionedCandidate,
-  isSeventhStablePatchVersionedCandidate,
-  isFifthStablePatchVersionedCandidate,
-  isFourthStablePatchVersionedCandidate,
-  isSecondStablePatchVersionedCandidate,
-  isThirdStablePatchVersionedCandidate,
-  isStablePatchVersionedCandidate,
-  isVersionedPreModeCandidate,
-  releaseContextConstants,
-  ReleaseContextError,
-} from '../../scripts/lib/release-context.mjs';
-import {
   applyFixedGroupVersion,
   computeFixedGroupBump,
   FixedGroupVersionError,
@@ -65,21 +50,26 @@ import {
   readPendingChangesets,
 } from '../../scripts/lib/fixed-group-version.mjs';
 import * as fixedGroupVersion from '../../scripts/lib/fixed-group-version.mjs';
-import * as releaseContext from '../../scripts/lib/release-context.mjs';
 import { typeOnlyCoverageExclusions } from '../../tools/repo-config/coverage-population.mjs';
 import { createVitestConfig } from '../../tools/repo-config/vitest.base.mjs';
 
 const repoRoot = resolve(import.meta.dirname, '..', '..');
 const anomalyPolicy = JSON.parse(
-  readFileSync(join(repoRoot, 'law', 'policy', 'registry-version-anomalies.json'), 'utf8'),
+  readFileSync(
+    join(repoRoot, 'tools', 'repo-config', 'release', 'registry-version-anomalies.json'),
+    'utf8',
+  ),
 );
 const packageRoster = JSON.parse(
-  readFileSync(join(repoRoot, 'law', 'policy', 'stynx-package-roster.json'), 'utf8'),
+  readFileSync(
+    join(repoRoot, 'tools', 'repo-config', 'release', 'stynx-package-roster.json'),
+    'utf8',
+  ),
 );
 
-// The 1.1.1 release campaign policy was retired with the DEVAI adoption
-// migration. Its still-valid product content — the 44-package census — now
-// lives in law/policy/stynx-package-roster.json. The six first publications of
+// The 1.1.1 release campaign policy was retired. Its still-valid product
+// content — the package census — lives in
+// tools/repo-config/release/stynx-package-roster.json. The six first publications of
 // that campaign shipped at 1.1.1, so the census is 44/44/0 and no absence is
 // approved. This fixture reconstructs the shape the product registry-census
 // validator accepts, so first-publication policy enforcement keeps its coverage
@@ -87,11 +77,15 @@ const packageRoster = JSON.parse(
 // The registry census is validated against the current unified candidate
 // (registryVersionPolicyConstants.candidate), not the historical 1.2.0
 // rebaseline target that unified-rebaseline.mjs still describes.
-// ADR-RELEASE-0006: SM-21 advances the candidate to 3.0.0 on the 3.x line with
-// the 47-package roster; three tool packages are approved first publications.
-const currentCandidate = '3.0.0';
+// ADR-RELEASE-0006: SM-21 advanced the candidate to 3.0.0 on the 3.x line with
+// the 47-package roster; three tool packages were approved first publications
+// and were published at 3.0.0.
+// ADR-PROGRAM-0001 (D6): the next candidate is 3.1.0 over published 3.0.0, so the
+// census is 47/47/0. The preserved rc dist-tag stays at 1.5.0-rc.2 on the 44
+// packages with rc history; the three 3.0.0 packages carry only latest.
+const currentCandidate = '3.1.0';
 const previousCandidate = '1.5.0-rc.2';
-const preflightLatest = '1.6.2';
+const preflightLatest = '3.0.0';
 
 const campaignPolicy = {
   policy_id: 'stynx.package-roster',
@@ -111,7 +105,13 @@ const changesetConfig = JSON.parse(
   readFileSync(join(repoRoot, '.changeset', 'config.json'), 'utf8'),
 );
 const packageNames = [...changesetConfig.fixed[0]].sort();
-const firstPublicationNames = [...packageRoster.approved_first_publications];
+// The three tool packages released for the first time at 3.0.0 (ADR-RELEASE-0006).
+const toolPackageNames = [
+  '@stynx-nyx/eslint-config',
+  '@stynx-nyx/migration-linter',
+  '@stynx-nyx/tsconfig',
+];
+const rcLessPackageNames = [...packageRoster.packages_without_rc_history];
 const singleVersionNames = [
   '@stynx-nyx/jobs',
   '@stynx-nyx/mobile-runtime',
@@ -120,15 +120,16 @@ const singleVersionNames = [
   '@stynx-nyx/outbox',
   '@stynx-nyx/worklist',
 ];
-const publishedPackageNames = packageNames.filter(
-  (packageName) => !firstPublicationNames.includes(packageName),
+const publishedPackageNames = [...packageNames];
+const rcHistoryPackageNames = packageNames.filter(
+  (packageName) => !rcLessPackageNames.includes(packageName),
 );
 
-function registryMetadata(name, versions) {
+function registryMetadata(name, versions, distTags) {
   return {
     name,
     versions: Object.fromEntries(versions.map((version) => [version, { name, version }])),
-    'dist-tags': { latest: preflightLatest, rc: previousCandidate },
+    'dist-tags': distTags,
   };
 }
 
@@ -139,7 +140,17 @@ function publishedRegistryState(name, versions) {
     metadata: registryMetadata(
       name,
       versions.includes(preflightLatest) ? versions : [...versions, preflightLatest],
+      { latest: preflightLatest, rc: previousCandidate },
     ),
+  };
+}
+
+// Packages first published at 3.0.0: exactly the given history, latest only, no rc.
+function rcLessRegistryState(name, versions = [preflightLatest]) {
+  return {
+    authenticated: true,
+    status: 200,
+    metadata: registryMetadata(name, versions, { latest: versions.at(-1) }),
   };
 }
 
@@ -150,7 +161,7 @@ function absentRegistryState() {
 function validRegistryCensus() {
   return new Map(
     packageNames.map((name) => {
-      if (firstPublicationNames.includes(name)) return [name, absentRegistryState()];
+      if (rcLessPackageNames.includes(name)) return [name, rcLessRegistryState(name)];
       const versions =
         name === '@stynx-nyx/angular-profile'
           ? ['0.5.0', '1.0.0', '1.1.0', previousCandidate, preflightLatest, '2.0.0']
@@ -193,2463 +204,6 @@ function assertPolicyError(callback, code) {
 }
 
 // Releases up to 1.6.2 shipped the 44-package roster; their fixtures stay pinned to it.
-const historicalRoster = JSON.parse(
-  readFileSync(join(repoRoot, 'test/fixtures/release-scope/stynx-package-roster-44.json'), 'utf8'),
-);
-function historicalPublicPackages() {
-  const names = new Set(historicalRoster.publishable_packages);
-  return collectPublicPackages(repoRoot).filter(({ name }) => names.has(name));
-}
-
-const preparedBaseCommit = 'b77b50230e3906cee632eb9218b06603cce6c89a';
-const preparedHeadCommit = '6d7f86d70e784a281fe025bf50babc9f3b3e8aee';
-
-function prAReleaseContext(overrides = {}) {
-  const { roster: mutationRoster } = discoverMutationRoster(repoRoot);
-  return {
-    baseCommit: preparedBaseCommit,
-    headCommit: preparedHeadCommit,
-    commits: [{ sha: preparedHeadCommit, subject: 'test(release): prepare campaign controls' }],
-    versionParent: null,
-    versionChanges: [],
-    followUpChanges: [],
-    rootManifestFollowUpValid: false,
-    versionRebaselineValid: false,
-    prAPreparation: {
-      campaignPolicy,
-      rootVersion: '1.0.0',
-      packageVersions: packageNames.map((name) => ({ name, version: '1.0.0' })),
-      mutationPackageNames: mutationRoster.map(({ packageName }) => packageName).sort(),
-      changes: [{ status: 'M', path: 'scripts/run-release-preparation.mjs' }],
-      ...overrides,
-    },
-  };
-}
-
-test('ordinary changed publishable packages without a Changeset remain ordinary and fail closed', () => {
-  const context = prAReleaseContext();
-  context.prAPreparation = undefined;
-  context.commits = [{ sha: preparedHeadCommit, subject: 'feat(core): change public behavior' }];
-  assert.deepEqual(classifyReleaseContext(context), {
-    kind: 'ordinary',
-    baseCommit: preparedBaseCommit,
-    headCommit: preparedHeadCommit,
-  });
-});
-
-test('versioned RC status accepts only the complete consumed fixed-group candidate', () => {
-  const packageStates = historicalPublicPackages().map(({ name, manifestPath }) => ({
-    name,
-    manifestPath: relative(repoRoot, manifestPath),
-    baseVersion: '1.4.0',
-    candidateVersion: '1.5.0-rc.1',
-  }));
-  assert.equal(packageStates.length, 44);
-  const input = {
-    baseRootVersion: '1.4.0',
-    candidateRootVersion: '1.5.0-rc.1',
-    versionCommitVersion: '1.5.0',
-    packageStates,
-    changedManifestPaths: packageStates.map(({ manifestPath }) => manifestPath),
-    changesetIdsOnDisk: ['tenancy-context-15'],
-    followUpChanges: [],
-    basePreState: null,
-    preState: {
-      mode: 'pre',
-      tag: 'rc',
-      initialVersions: Object.fromEntries(packageStates.map(({ name }) => [name, '1.4.0'])),
-      changesets: ['tenancy-context-15'],
-    },
-  };
-  assert.equal(isVersionedPreModeCandidate(input), true);
-
-  for (const [label, mutate] of [
-    [
-      'no version commit',
-      (value) => {
-        value.versionCommitVersion = null;
-      },
-    ],
-    [
-      'marker core drift',
-      (value) => {
-        value.versionCommitVersion = '9.9.9';
-      },
-    ],
-    [
-      'wrong mode',
-      (value) => {
-        value.preState.mode = 'exit';
-      },
-    ],
-    [
-      'wrong tag',
-      (value) => {
-        value.preState.tag = 'latest';
-      },
-    ],
-    [
-      'stable candidate',
-      (value) => {
-        value.candidateRootVersion = '1.5.0';
-      },
-    ],
-    [
-      'same version as base',
-      (value) => {
-        value.baseRootVersion = '1.5.0-rc.1';
-      },
-    ],
-    [
-      'one package omitted',
-      (value) => {
-        value.packageStates.pop();
-      },
-    ],
-    [
-      'one package not versioned',
-      (value) => {
-        value.packageStates[43].candidateVersion = '1.4.0';
-      },
-    ],
-    [
-      'one base mismatch',
-      (value) => {
-        value.packageStates[0].baseVersion = '1.3.1';
-      },
-    ],
-    [
-      'one changed manifest omitted',
-      (value) => {
-        value.changedManifestPaths.pop();
-      },
-    ],
-    [
-      'one unexpected manifest',
-      (value) => {
-        value.changedManifestPaths.push('packages/unrelated/package.json');
-      },
-    ],
-    [
-      'no consumed changeset',
-      (value) => {
-        value.preState.changesets = [];
-      },
-    ],
-    [
-      'pending changeset',
-      (value) => {
-        value.changesetIdsOnDisk.push('new-work');
-      },
-    ],
-    [
-      'missing consumed file',
-      (value) => {
-        value.changesetIdsOnDisk = [];
-      },
-    ],
-    [
-      'source changed after versioning',
-      (value) => {
-        value.followUpChanges = [{ status: 'M', path: 'packages/core/src/index.ts' }];
-      },
-    ],
-    [
-      'new changeset after versioning',
-      (value) => {
-        value.followUpChanges = [{ status: 'A', path: '.changeset/late.md' }];
-      },
-    ],
-  ]) {
-    const invalid = structuredClone(input);
-    mutate(invalid);
-    assert.equal(isVersionedPreModeCandidate(invalid), false, label);
-  }
-
-  const laterRc = structuredClone(input);
-  laterRc.baseRootVersion = '1.5.0-rc.1';
-  laterRc.candidateRootVersion = '1.5.0-rc.2';
-  laterRc.packageStates.forEach((entry) => {
-    entry.baseVersion = '1.5.0-rc.1';
-    entry.candidateVersion = '1.5.0-rc.2';
-  });
-  laterRc.preState.changesets.push('sse-stream-15');
-  laterRc.changesetIdsOnDisk.push('sse-stream-15');
-  laterRc.basePreState = structuredClone(input.preState);
-  assert.equal(isVersionedPreModeCandidate(laterRc), true, 'rc.2 advances from rc.1');
-
-  const repeatedRc = structuredClone(laterRc);
-  repeatedRc.candidateRootVersion = '1.5.0-rc.1';
-  repeatedRc.packageStates.forEach((entry) => {
-    entry.candidateVersion = '1.5.0-rc.1';
-  });
-  assert.equal(isVersionedPreModeCandidate(repeatedRc), false, 'ordinal must advance');
-
-  const discontinuousPre = structuredClone(laterRc);
-  discontinuousPre.basePreState.initialVersions[packageStates[0].name] = '1.3.0';
-  assert.equal(
-    isVersionedPreModeCandidate(discontinuousPre),
-    false,
-    'pre mode initial versions remain bound',
-  );
-});
-
-test('final versioned candidate accepts a late single marker and exact generated release surface', () => {
-  const packageStates = historicalPublicPackages().map(({ name, manifestPath }) => ({
-    name,
-    manifestPath: relative(repoRoot, manifestPath),
-    baseVersion: '1.5.0-rc.3',
-    candidateVersion: '1.5.0',
-  }));
-  assert.equal(packageStates.length, 44);
-  const preState = {
-    mode: 'pre',
-    tag: 'rc',
-    initialVersions: Object.fromEntries(packageStates.map(({ name }) => [name, '1.4.0'])),
-    changesets: ['ctg9-signature', 'ctg9-outbox'],
-  };
-  const markerChanges = [
-    { status: 'D', path: '.changeset/pre.json' },
-    ...preState.changesets.map((id) => ({ status: 'D', path: `.changeset/${id}.md` })),
-    ...packageStates.flatMap(({ manifestPath }) => [
-      { status: 'M', path: manifestPath },
-      { status: 'M', path: manifestPath.replace(/package\.json$/u, 'CHANGELOG.md') },
-    ]),
-    ...[
-      'docs/meta/security/sbom.cdx.json',
-      'package.json',
-      'tools/create-stynx-app/template/package.json',
-      'packages/pdf/README.md',
-      'packages/pdf-a/README.md',
-      'packages/pdf-a-vera-docker/README.md',
-    ].map((path) => ({ status: 'M', path })),
-  ];
-  const input = {
-    baseRootVersion: '1.5.0-rc.3',
-    basePreState: preState,
-    markerCommits: [
-      { sha: 'a'.repeat(40), subject: 'docs(release): close CTG9 contract' },
-      { sha: 'b'.repeat(40), subject: 'test(release): probe final candidate' },
-      { sha: 'c'.repeat(40), subject: 'feat(release): classify final candidate' },
-      { sha: 'd'.repeat(40), subject: 'chore(repo): version 1.5.0 final release' },
-      { sha: 'e'.repeat(40), subject: 'docs(release): record review' },
-    ],
-    markerParentPreState: structuredClone(preState),
-    markerChanges,
-    followUpChanges: [
-      { status: 'A', path: 'work/rounds/R-0002/reviews/final-release.md' },
-      { status: 'M', path: 'law/policy/forbidden-action-authorizations.json' },
-    ],
-    candidateRootVersion: '1.5.0',
-    packageStates,
-    changesetIdsOnDisk: [],
-    preState: null,
-  };
-  assert.equal(isFinalVersionedCandidate(input), true);
-
-  for (const [label, mutate] of [
-    [
-      'missing marker',
-      (value) => {
-        value.markerCommits.splice(3, 1);
-      },
-    ],
-    [
-      'duplicate marker',
-      (value) => {
-        value.markerCommits.push({
-          sha: 'f'.repeat(40),
-          subject: 'chore(repo): version 1.5.0 final release',
-        });
-      },
-    ],
-    [
-      'wrong base',
-      (value) => {
-        value.baseRootVersion = '1.5.0-rc.2';
-      },
-    ],
-    [
-      'wrong root version',
-      (value) => {
-        value.candidateRootVersion = '1.5.1';
-      },
-    ],
-    [
-      'one base package drift',
-      (value) => {
-        value.packageStates[0].baseVersion = '1.5.0-rc.2';
-      },
-    ],
-    [
-      'one final package drift',
-      (value) => {
-        value.packageStates[0].candidateVersion = '1.5.0-rc.3';
-      },
-    ],
-    [
-      '43 manifests',
-      (value) => {
-        value.packageStates.pop();
-      },
-    ],
-    [
-      'duplicate manifest',
-      (value) => {
-        value.packageStates[43] = structuredClone(value.packageStates[0]);
-      },
-    ],
-    [
-      'retained pre state',
-      (value) => {
-        value.preState = { mode: 'exit', tag: 'rc' };
-      },
-    ],
-    [
-      'pending changeset',
-      (value) => {
-        value.changesetIdsOnDisk.push('new-work');
-      },
-    ],
-    [
-      'parent in exit mode',
-      (value) => {
-        value.markerParentPreState.mode = 'exit';
-      },
-    ],
-    [
-      'parent initial version drift',
-      (value) => {
-        value.markerParentPreState.initialVersions[value.packageStates[0].name] = '1.3.0';
-      },
-    ],
-    [
-      'parent changeset drift',
-      (value) => {
-        value.markerParentPreState.changesets.push('untracked');
-      },
-    ],
-    [
-      'missing pre deletion',
-      (value) => {
-        value.markerChanges.shift();
-      },
-    ],
-    [
-      'missing consumed changeset',
-      (value) => {
-        value.markerChanges = value.markerChanges.filter(
-          ({ path }) => path !== '.changeset/ctg9-outbox.md',
-        );
-      },
-    ],
-    [
-      'missing changelog',
-      (value) => {
-        value.markerChanges = value.markerChanges.filter(
-          ({ path }) =>
-            path !== value.packageStates[0].manifestPath.replace(/package\.json$/u, 'CHANGELOG.md'),
-        );
-      },
-    ],
-    [
-      'missing root support',
-      (value) => {
-        value.markerChanges = value.markerChanges.filter(({ path }) => path !== 'package.json');
-      },
-    ],
-    [
-      'extra generated path',
-      (value) => {
-        value.markerChanges.push({ status: 'M', path: 'packages/core/README.md' });
-      },
-    ],
-    [
-      'source follow-up',
-      (value) => {
-        value.followUpChanges.push({ status: 'M', path: 'packages/core/src/index.ts' });
-      },
-    ],
-    [
-      'sensor follow-up',
-      (value) => {
-        value.followUpChanges.push({
-          status: 'M',
-          path: 'test/scripts/release-version-policy.test.mjs',
-        });
-      },
-    ],
-    [
-      'workflow follow-up',
-      (value) => {
-        value.followUpChanges.push({ status: 'M', path: '.github/workflows/release.yml' });
-      },
-    ],
-    [
-      'other round follow-up',
-      (value) => {
-        value.followUpChanges.push({ status: 'M', path: 'work/rounds/R-0001/review.md' });
-      },
-    ],
-    [
-      'generated proof follow-up',
-      (value) => {
-        value.followUpChanges.push({ status: 'A', path: 'record/proofs/final.json' });
-      },
-    ],
-    [
-      'deleted round note',
-      (value) => {
-        value.followUpChanges.push({ status: 'D', path: 'work/rounds/R-0002/reviews/old.md' });
-      },
-    ],
-    [
-      'added policy authorization',
-      (value) => {
-        value.followUpChanges.push({
-          status: 'A',
-          path: 'law/policy/forbidden-action-authorizations.json',
-        });
-      },
-    ],
-  ]) {
-    const invalid = structuredClone(input);
-    mutate(invalid);
-    assert.equal(isFinalVersionedCandidate(invalid), false, label);
-  }
-});
-
-test('stable 1.5.1 patch context consumes one changeset and rejects ungoverned follow-ups', () => {
-  const packageStates = historicalPublicPackages().map(({ name, manifestPath }) => ({
-    name,
-    manifestPath: relative(repoRoot, manifestPath),
-    parentVersion: '1.5.0',
-    candidateVersion: '1.5.1',
-  }));
-  assert.equal(packageStates.length, 44);
-  const markerChanges = [
-    { status: 'D', path: '.changeset/postrelease-request-path.md' },
-    ...packageStates.flatMap(({ manifestPath }) => [
-      { status: 'M', path: manifestPath },
-      { status: 'M', path: manifestPath.replace(/package\.json$/u, 'CHANGELOG.md') },
-    ]),
-    ...[
-      'docs/meta/security/sbom.cdx.json',
-      'package.json',
-      'tools/create-stynx-app/template/package.json',
-      'packages/pdf/README.md',
-      'packages/pdf-a/README.md',
-      'packages/pdf-a-vera-docker/README.md',
-    ].map((path) => ({ status: 'M', path })),
-  ];
-  const input = {
-    baseRootVersion: '1.5.0',
-    markerParentRootVersion: '1.5.0',
-    candidateRootVersion: '1.5.1',
-    markerCommits: [
-      { sha: 'a'.repeat(40), subject: 'fix(repo): complete postrelease request path' },
-      { sha: 'b'.repeat(40), subject: 'chore(repo): version fixed group to 1.5.1' },
-      { sha: 'c'.repeat(40), subject: 'docs(repo): bind patch policy' },
-    ],
-    markerChanges,
-    markerParentChangesets: ['.changeset/postrelease-request-path.md'],
-    followUpChanges: [
-      { status: 'M', path: 'law/policy/registry-version-anomalies.json' },
-      { status: 'M', path: 'package.json' },
-      { status: 'A', path: 'work/rounds/R-0003/reviews/delivery-review-3.json' },
-    ],
-    rootManifestMatchesMarker: true,
-    packageStates,
-    changesetIdsOnDisk: [],
-    preState: null,
-    markerParentPreState: null,
-  };
-  assert.equal(isStablePatchVersionedCandidate(input), true);
-  for (const [label, mutate] of [
-    [
-      'wrong base',
-      (value) => {
-        value.baseRootVersion = '1.4.0';
-      },
-    ],
-    [
-      'wrong candidate',
-      (value) => {
-        value.candidateRootVersion = '1.5.2';
-      },
-    ],
-    [
-      'missing marker',
-      (value) => {
-        value.markerCommits.splice(1, 1);
-      },
-    ],
-    [
-      'duplicate marker',
-      (value) => {
-        value.markerCommits.push({
-          sha: 'd'.repeat(40),
-          subject: 'chore(repo): version fixed group to 1.5.1',
-        });
-      },
-    ],
-    [
-      'missing changeset',
-      (value) => {
-        value.markerParentChangesets = [];
-      },
-    ],
-    [
-      'extra changeset',
-      (value) => {
-        value.markerParentChangesets.push('.changeset/other.md');
-      },
-    ],
-    [
-      'unconsumed changeset',
-      (value) => {
-        value.markerChanges.shift();
-      },
-    ],
-    [
-      'missing manifest',
-      (value) => {
-        value.markerChanges = value.markerChanges.filter(
-          ({ path }) => path !== value.packageStates[0].manifestPath,
-        );
-      },
-    ],
-    [
-      'missing changelog',
-      (value) => {
-        value.markerChanges = value.markerChanges.filter(
-          ({ path }) =>
-            path !== value.packageStates[0].manifestPath.replace(/package\.json$/u, 'CHANGELOG.md'),
-        );
-      },
-    ],
-    [
-      'extra package',
-      (value) => {
-        value.packageStates.push(structuredClone(value.packageStates[0]));
-      },
-    ],
-    [
-      'one package stale',
-      (value) => {
-        value.packageStates[0].candidateVersion = '1.5.0';
-      },
-    ],
-    [
-      'retained pre mode',
-      (value) => {
-        value.preState = { mode: 'exit' };
-      },
-    ],
-    [
-      'pending changeset',
-      (value) => {
-        value.changesetIdsOnDisk.push('later');
-      },
-    ],
-    [
-      'source follow-up',
-      (value) => {
-        value.followUpChanges.push({ status: 'M', path: 'packages/core/src/index.ts' });
-      },
-    ],
-    [
-      'workflow follow-up',
-      (value) => {
-        value.followUpChanges.push({ status: 'M', path: '.github/workflows/release.yml' });
-      },
-    ],
-    [
-      'root manifest drift',
-      (value) => {
-        value.rootManifestMatchesMarker = false;
-      },
-    ],
-  ]) {
-    const invalid = structuredClone(input);
-    mutate(invalid);
-    assert.equal(isStablePatchVersionedCandidate(invalid), false, label);
-  }
-});
-
-test('stable 1.5.2 patch context consumes only session policy and rejects unbound changes', () => {
-  const packageStates = historicalPublicPackages().map(({ name, manifestPath }) => ({
-    name,
-    manifestPath: relative(repoRoot, manifestPath),
-    parentVersion: '1.5.1',
-    candidateVersion: '1.5.2',
-  }));
-  assert.equal(packageStates.length, 44);
-  const markerChanges = [
-    { status: 'D', path: '.changeset/session-policy-http-status.md' },
-    ...packageStates.flatMap(({ manifestPath }) => [
-      { status: 'M', path: manifestPath },
-      { status: 'M', path: manifestPath.replace(/package\.json$/u, 'CHANGELOG.md') },
-    ]),
-    ...[
-      'docs/meta/security/sbom.cdx.json',
-      'package.json',
-      'tools/create-stynx-app/template/package.json',
-      'packages/pdf/README.md',
-      'packages/pdf-a/README.md',
-      'packages/pdf-a-vera-docker/README.md',
-    ].map((path) => ({ status: 'M', path })),
-  ];
-  const input = {
-    baseRootVersion: '1.5.0',
-    markerParentRootVersion: '1.5.1',
-    candidateRootVersion: '1.5.2',
-    markerCommits: [
-      { sha: 'a'.repeat(40), subject: 'fix(sessions): return policy denial as 403' },
-      { sha: 'b'.repeat(40), subject: 'chore(repo): version fixed group to 1.5.2' },
-      { sha: 'c'.repeat(40), subject: 'docs(release): bind second stable patch' },
-    ],
-    markerChanges,
-    markerParentChangesets: ['.changeset/session-policy-http-status.md'],
-    followUpChanges: [
-      { status: 'M', path: 'law/policy/registry-version-anomalies.json' },
-      { status: 'M', path: 'law/policy/forbidden-action-authorizations.json' },
-      { status: 'M', path: 'scripts/lib/release-context.mjs' },
-      { status: 'M', path: 'test/scripts/release-version-policy.test.mjs' },
-      { status: 'M', path: '.semgrepignore' },
-      { status: 'A', path: 'law/adr/2026-09-29-postrelease-pki-fixture-scan.md' },
-      { status: 'A', path: 'work/rounds/R-0003/reviews/second-stable-patch.json' },
-    ],
-    rootManifestMatchesMarker: true,
-    packageStates,
-    changesetIdsOnDisk: [],
-    preState: null,
-    markerParentPreState: null,
-  };
-  assert.equal(isSecondStablePatchVersionedCandidate(input), true);
-
-  for (const [label, mutate] of [
-    [
-      'wrong parent root version',
-      (value) => {
-        value.markerParentRootVersion = '1.5.0';
-      },
-    ],
-    [
-      'wrong candidate root version',
-      (value) => {
-        value.candidateRootVersion = '1.5.1';
-      },
-    ],
-    [
-      'wrong marker subject',
-      (value) => {
-        value.markerCommits[1].subject = 'chore(repo): version fixed group to 1.5.1';
-      },
-    ],
-    [
-      'duplicate marker',
-      (value) => {
-        value.markerCommits.push({
-          sha: 'd'.repeat(40),
-          subject: 'chore(repo): version fixed group to 1.5.2',
-        });
-      },
-    ],
-    [
-      'missing changeset',
-      (value) => {
-        value.markerParentChangesets = [];
-      },
-    ],
-    [
-      'extra changeset',
-      (value) => {
-        value.markerParentChangesets.push('.changeset/other.md');
-      },
-    ],
-    [
-      'changeset deletion missing',
-      (value) => {
-        value.markerChanges.shift();
-      },
-    ],
-    [
-      'missing package manifest',
-      (value) => {
-        value.markerChanges = value.markerChanges.filter(
-          ({ path }) => path !== value.packageStates[0].manifestPath,
-        );
-      },
-    ],
-    [
-      'missing changelog',
-      (value) => {
-        value.markerChanges = value.markerChanges.filter(
-          ({ path }) =>
-            path !== value.packageStates[0].manifestPath.replace(/package\.json$/u, 'CHANGELOG.md'),
-        );
-      },
-    ],
-    [
-      'missing generated support path',
-      (value) => {
-        value.markerChanges = value.markerChanges.filter(
-          ({ path }) => path !== 'docs/meta/security/sbom.cdx.json',
-        );
-      },
-    ],
-    [
-      'extra generated path',
-      (value) => {
-        value.markerChanges.push({ status: 'M', path: 'packages/core/README.md' });
-      },
-    ],
-    [
-      'one stale package version',
-      (value) => {
-        value.packageStates[0].candidateVersion = '1.5.1';
-      },
-    ],
-    [
-      'one wrong parent package version',
-      (value) => {
-        value.packageStates[0].parentVersion = '1.5.0';
-      },
-    ],
-    [
-      'pending changeset',
-      (value) => {
-        value.changesetIdsOnDisk.push('late-change');
-      },
-    ],
-    [
-      'pre mode retained',
-      (value) => {
-        value.preState = { mode: 'pre', tag: 'rc' };
-      },
-    ],
-    [
-      'source follow-up',
-      (value) => {
-        value.followUpChanges.push({
-          status: 'M',
-          path: 'packages/sessions/src/session-policy.service.ts',
-        });
-      },
-    ],
-    [
-      'workflow follow-up',
-      (value) => {
-        value.followUpChanges.push({ status: 'M', path: '.github/workflows/release.yml' });
-      },
-    ],
-    [
-      'missing exact root binding',
-      (value) => {
-        value.rootManifestMatchesMarker = false;
-      },
-    ],
-    [
-      'root manifest follow-up is not allowed',
-      (value) => {
-        value.followUpChanges.push({ status: 'M', path: 'package.json' });
-      },
-    ],
-    [
-      'unrelated law follow-up',
-      (value) => {
-        value.followUpChanges.push({ status: 'M', path: 'law/adr/unrelated.md' });
-      },
-    ],
-    [
-      'Semgrep allowlist status must be modified',
-      (value) => {
-        value.followUpChanges.push({ status: 'A', path: '.semgrepignore' });
-      },
-    ],
-    [
-      'PKI scan ADR status must be added',
-      (value) => {
-        value.followUpChanges.push({
-          status: 'M',
-          path: 'law/adr/2026-09-29-postrelease-pki-fixture-scan.md',
-        });
-      },
-    ],
-    [
-      'deleted follow-up',
-      (value) => {
-        value.followUpChanges.push({
-          status: 'D',
-          path: 'work/rounds/R-0003/reviews/removed.json',
-        });
-      },
-    ],
-  ]) {
-    const invalid = structuredClone(input);
-    mutate(invalid);
-    assert.equal(isSecondStablePatchVersionedCandidate(invalid), false, label);
-  }
-});
-
-test('stable 1.5.3 patch context consumes exactly the eleven pending changesets from the 1.5.2 base', () => {
-  const changesets = [
-    '.changeset/angular-22-2-1-advisory.md',
-    '.changeset/auth-sessions-partition-maintenance.md',
-    '.changeset/auth-sessions-partition-retention.md',
-    '.changeset/deps-minor-patch-2026-10.md',
-    '.changeset/ngsse-opt-in-options.md',
-    '.changeset/offline-sync-lists-idempotent-reserve.md',
-    '.changeset/outbox-event-reads-retry.md',
-    '.changeset/outbox-exact-null-assertions.md',
-    '.changeset/signature-declarative-qualified.md',
-    '.changeset/signature-offline-sync-test-clock.md',
-    '.changeset/sse-429-retry-after-polling.md',
-  ];
-  const packageStates = historicalPublicPackages().map(({ name, manifestPath }) => ({
-    name,
-    manifestPath: relative(repoRoot, manifestPath),
-    parentVersion: '1.5.2',
-    candidateVersion: '1.5.3',
-  }));
-  assert.equal(packageStates.length, 44);
-  const markerChanges = [
-    ...changesets.map((path) => ({ status: 'D', path })),
-    ...packageStates.flatMap(({ manifestPath }) => [
-      { status: 'M', path: manifestPath },
-      { status: 'M', path: manifestPath.replace(/package\.json$/u, 'CHANGELOG.md') },
-    ]),
-    ...[
-      'docs/meta/security/sbom.cdx.json',
-      'package.json',
-      'tools/create-stynx-app/template/package.json',
-      'packages/pdf/README.md',
-      'packages/pdf-a/README.md',
-      'packages/pdf-a-vera-docker/README.md',
-    ].map((path) => ({ status: 'M', path })),
-  ];
-  const input = {
-    baseRootVersion: '1.5.2',
-    markerParentRootVersion: '1.5.2',
-    candidateRootVersion: '1.5.3',
-    markerCommits: [
-      { sha: 'a'.repeat(40), subject: 'docs(repo): govern the 1.5.3 stable patch candidate' },
-      { sha: 'b'.repeat(40), subject: 'chore(repo): version fixed group to 1.5.3' },
-      { sha: 'c'.repeat(40), subject: 'fix(repo): classify the exact 1.5.3 release candidate' },
-    ],
-    markerChanges,
-    // Git lists the parent tree's changesets in path order; the classifier binds the set.
-    markerParentChangesets: [...changesets].reverse(),
-    followUpChanges: [
-      { status: 'M', path: 'law/policy/forbidden-action-authorizations.json' },
-      { status: 'M', path: 'law/policy/registry-version-anomalies.json' },
-      { status: 'M', path: 'law/trace.json' },
-      { status: 'M', path: 'scripts/lib/registry-version-policy.mjs' },
-      { status: 'M', path: 'scripts/lib/release-context.mjs' },
-      { status: 'M', path: 'scripts/run-release-preparation.mjs' },
-      { status: 'M', path: 'test/scripts/local-rc-blocker-contract.test.mjs' },
-      { status: 'M', path: 'test/scripts/release-version-policy.test.mjs' },
-    ],
-    rootManifestMatchesMarker: true,
-    packageStates,
-    changesetIdsOnDisk: [],
-    preState: null,
-    markerParentPreState: null,
-  };
-  assert.equal(isThirdStablePatchVersionedCandidate(input), true);
-  assert.equal(isSecondStablePatchVersionedCandidate(input), false);
-
-  for (const [label, mutate] of [
-    [
-      'base is not the unpublished 1.5.2 main',
-      (value) => {
-        value.baseRootVersion = '1.5.0';
-      },
-    ],
-    [
-      'wrong parent root version',
-      (value) => {
-        value.markerParentRootVersion = '1.5.1';
-      },
-    ],
-    [
-      'wrong candidate root version',
-      (value) => {
-        value.candidateRootVersion = '1.5.4';
-      },
-    ],
-    [
-      'wrong marker subject',
-      (value) => {
-        value.markerCommits[1].subject = 'chore(repo): version fixed group to 1.5.2';
-      },
-    ],
-    [
-      'marker first',
-      (value) => {
-        value.markerCommits.shift();
-      },
-    ],
-    [
-      'duplicate marker',
-      (value) => {
-        value.markerCommits.push({
-          sha: 'd'.repeat(40),
-          subject: 'chore(repo): version fixed group to 1.5.3',
-        });
-      },
-    ],
-    [
-      'one changeset missing from the parent',
-      (value) => {
-        value.markerParentChangesets.pop();
-      },
-    ],
-    [
-      'extra parent changeset',
-      (value) => {
-        value.markerParentChangesets.push('.changeset/late-change.md');
-      },
-    ],
-    [
-      'one changeset deletion missing',
-      (value) => {
-        value.markerChanges.shift();
-      },
-    ],
-    [
-      'missing package manifest',
-      (value) => {
-        value.markerChanges = value.markerChanges.filter(
-          ({ path }) => path !== value.packageStates[0].manifestPath,
-        );
-      },
-    ],
-    [
-      'missing generated support path',
-      (value) => {
-        value.markerChanges = value.markerChanges.filter(
-          ({ path }) => path !== 'packages/pdf/README.md',
-        );
-      },
-    ],
-    [
-      'extra generated path',
-      (value) => {
-        value.markerChanges.push({ status: 'M', path: 'packages/core/README.md' });
-      },
-    ],
-    [
-      'one stale package version',
-      (value) => {
-        value.packageStates[0].candidateVersion = '1.5.2';
-      },
-    ],
-    [
-      'one wrong parent package version',
-      (value) => {
-        value.packageStates[0].parentVersion = '1.5.1';
-      },
-    ],
-    [
-      'pending changeset',
-      (value) => {
-        value.changesetIdsOnDisk.push('late-change');
-      },
-    ],
-    [
-      'pre mode retained',
-      (value) => {
-        value.preState = { mode: 'pre', tag: 'rc' };
-      },
-    ],
-    [
-      'source follow-up',
-      (value) => {
-        value.followUpChanges.push({
-          status: 'M',
-          path: 'packages/privacy/src/privacy.service.ts',
-        });
-      },
-    ],
-    [
-      'migration follow-up',
-      (value) => {
-        value.followUpChanges.push({
-          status: 'A',
-          path: 'packages/data/migrations/platform/0025_late.sql',
-        });
-      },
-    ],
-    [
-      'workflow follow-up',
-      (value) => {
-        value.followUpChanges.push({ status: 'M', path: '.github/workflows/release.yml' });
-      },
-    ],
-    [
-      'root manifest follow-up',
-      (value) => {
-        value.followUpChanges.push({ status: 'M', path: 'package.json' });
-      },
-    ],
-    [
-      'unrelated law follow-up',
-      (value) => {
-        value.followUpChanges.push({ status: 'M', path: 'law/adr/unrelated.md' });
-      },
-    ],
-    [
-      'second-patch Semgrep follow-up is not carried over',
-      (value) => {
-        value.followUpChanges.push({ status: 'M', path: '.semgrepignore' });
-      },
-    ],
-    [
-      'missing exact root binding',
-      (value) => {
-        value.rootManifestMatchesMarker = false;
-      },
-    ],
-    [
-      'deleted follow-up',
-      (value) => {
-        value.followUpChanges.push({ status: 'D', path: 'law/trace.json' });
-      },
-    ],
-  ]) {
-    const invalid = structuredClone(input);
-    mutate(invalid);
-    assert.equal(isThirdStablePatchVersionedCandidate(invalid), false, label);
-  }
-});
-
-test('stable 1.5.4 patch context consumes exactly the four pending changesets from the published 1.5.3 base', () => {
-  const changesets = [
-    '.changeset/ngsse-server-close-policy.md',
-    '.changeset/outbox-event-destinations.md',
-    '.changeset/readme-generated-dependency-pointer.md',
-    '.changeset/serialize-db-backed-specs.md',
-  ];
-  const packageStates = historicalPublicPackages().map(({ name, manifestPath }) => ({
-    name,
-    manifestPath: relative(repoRoot, manifestPath),
-    parentVersion: '1.5.3',
-    candidateVersion: '1.5.4',
-  }));
-  assert.equal(packageStates.length, 44);
-  const markerChanges = [
-    ...changesets.map((path) => ({ status: 'D', path })),
-    ...packageStates.flatMap(({ manifestPath }) => [
-      { status: 'M', path: manifestPath },
-      { status: 'M', path: manifestPath.replace(/package\.json$/u, 'CHANGELOG.md') },
-    ]),
-    ...[
-      'docs/meta/security/sbom.cdx.json',
-      'package.json',
-      'tools/create-stynx-app/template/package.json',
-      'packages/pdf/README.md',
-      'packages/pdf-a/README.md',
-      'packages/pdf-a-vera-docker/README.md',
-    ].map((path) => ({ status: 'M', path })),
-  ];
-  const input = {
-    baseRootVersion: '1.5.3',
-    markerParentRootVersion: '1.5.3',
-    candidateRootVersion: '1.5.4',
-    markerCommits: [
-      { sha: 'a'.repeat(40), subject: 'docs(repo): govern the 1.5.4 stable patch candidate' },
-      { sha: 'b'.repeat(40), subject: 'chore(repo): version fixed group to 1.5.4' },
-      { sha: 'c'.repeat(40), subject: 'fix(repo): classify the exact 1.5.4 release candidate' },
-    ],
-    markerChanges,
-    // The parent tree lists its changesets in path order; the classifier binds the set.
-    markerParentChangesets: [...changesets].reverse(),
-    followUpChanges: [
-      { status: 'M', path: 'law/policy/forbidden-action-authorizations.json' },
-      { status: 'M', path: 'law/policy/registry-version-anomalies.json' },
-      { status: 'M', path: 'law/trace.json' },
-      { status: 'M', path: 'scripts/lib/registry-version-policy.mjs' },
-      { status: 'M', path: 'scripts/lib/release-context.mjs' },
-      { status: 'M', path: 'scripts/run-release-preparation.mjs' },
-      { status: 'M', path: 'test/scripts/local-rc-blocker-contract.test.mjs' },
-      { status: 'M', path: 'test/scripts/release-version-policy.test.mjs' },
-    ],
-    rootManifestMatchesMarker: true,
-    packageStates,
-    changesetIdsOnDisk: [],
-    preState: null,
-    markerParentPreState: null,
-  };
-  assert.equal(isFourthStablePatchVersionedCandidate(input), true);
-  assert.equal(isThirdStablePatchVersionedCandidate(input), false);
-  assert.equal(isSecondStablePatchVersionedCandidate(input), false);
-
-  for (const [label, mutate] of [
-    [
-      'base is not the published 1.5.3 main',
-      (value) => {
-        value.baseRootVersion = '1.5.2';
-      },
-    ],
-    [
-      'wrong parent root version',
-      (value) => {
-        value.markerParentRootVersion = '1.5.2';
-      },
-    ],
-    [
-      'wrong candidate root version',
-      (value) => {
-        value.candidateRootVersion = '1.5.5';
-      },
-    ],
-    [
-      'wrong marker subject',
-      (value) => {
-        value.markerCommits[1].subject = 'chore(repo): version fixed group to 1.5.3';
-      },
-    ],
-    [
-      'marker first',
-      (value) => {
-        value.markerCommits.shift();
-      },
-    ],
-    [
-      'duplicate marker',
-      (value) => {
-        value.markerCommits.push({
-          sha: 'd'.repeat(40),
-          subject: 'chore(repo): version fixed group to 1.5.4',
-        });
-      },
-    ],
-    [
-      'one changeset missing from the parent',
-      (value) => {
-        value.markerParentChangesets.pop();
-      },
-    ],
-    [
-      'extra parent changeset',
-      (value) => {
-        value.markerParentChangesets.push('.changeset/late-change.md');
-      },
-    ],
-    [
-      'one changeset deletion missing',
-      (value) => {
-        value.markerChanges.shift();
-      },
-    ],
-    [
-      'missing package manifest',
-      (value) => {
-        value.markerChanges = value.markerChanges.filter(
-          ({ path }) => path !== value.packageStates[0].manifestPath,
-        );
-      },
-    ],
-    [
-      'missing generated support path',
-      (value) => {
-        value.markerChanges = value.markerChanges.filter(
-          ({ path }) => path !== 'packages/pdf/README.md',
-        );
-      },
-    ],
-    [
-      'extra generated path',
-      (value) => {
-        value.markerChanges.push({ status: 'M', path: 'packages/core/README.md' });
-      },
-    ],
-    [
-      'one stale package version',
-      (value) => {
-        value.packageStates[0].candidateVersion = '1.5.3';
-      },
-    ],
-    [
-      'one wrong parent package version',
-      (value) => {
-        value.packageStates[0].parentVersion = '1.5.2';
-      },
-    ],
-    [
-      'pending changeset',
-      (value) => {
-        value.changesetIdsOnDisk.push('late-change');
-      },
-    ],
-    [
-      'pre mode retained',
-      (value) => {
-        value.preState = { mode: 'pre', tag: 'rc' };
-      },
-    ],
-    [
-      'source follow-up',
-      (value) => {
-        value.followUpChanges.push({ status: 'M', path: 'packages/outbox/src/outbox.service.ts' });
-      },
-    ],
-    [
-      'migration follow-up',
-      (value) => {
-        value.followUpChanges.push({
-          status: 'A',
-          path: 'packages/data/migrations/platform/0025_late.sql',
-        });
-      },
-    ],
-    [
-      'workflow follow-up',
-      (value) => {
-        value.followUpChanges.push({ status: 'M', path: '.github/workflows/release.yml' });
-      },
-    ],
-    [
-      'root manifest follow-up',
-      (value) => {
-        value.followUpChanges.push({ status: 'M', path: 'package.json' });
-      },
-    ],
-    [
-      'unrelated law follow-up',
-      (value) => {
-        value.followUpChanges.push({ status: 'M', path: 'law/adr/unrelated.md' });
-      },
-    ],
-    [
-      'second-patch Semgrep follow-up is not carried over',
-      (value) => {
-        value.followUpChanges.push({ status: 'M', path: '.semgrepignore' });
-      },
-    ],
-    [
-      'missing exact root binding',
-      (value) => {
-        value.rootManifestMatchesMarker = false;
-      },
-    ],
-    [
-      'deleted follow-up',
-      (value) => {
-        value.followUpChanges.push({ status: 'D', path: 'law/trace.json' });
-      },
-    ],
-  ]) {
-    const invalid = structuredClone(input);
-    mutate(invalid);
-    assert.equal(isFourthStablePatchVersionedCandidate(invalid), false, label);
-  }
-});
-
-test('stable 1.5.5 patch context consumes exactly the one pending changeset from the unpublished 1.5.4 base', () => {
-  const changesets = ['.changeset/pdf-handlebars-advisories.md'];
-  const packageStates = historicalPublicPackages().map(({ name, manifestPath }) => ({
-    name,
-    manifestPath: relative(repoRoot, manifestPath),
-    parentVersion: '1.5.4',
-    candidateVersion: '1.5.5',
-  }));
-  assert.equal(packageStates.length, 44);
-  const markerChanges = [
-    ...changesets.map((path) => ({ status: 'D', path })),
-    ...packageStates.flatMap(({ manifestPath }) => [
-      { status: 'M', path: manifestPath },
-      { status: 'M', path: manifestPath.replace(/package\.json$/u, 'CHANGELOG.md') },
-    ]),
-    ...[
-      'docs/meta/security/sbom.cdx.json',
-      'package.json',
-      'tools/create-stynx-app/template/package.json',
-      'packages/pdf/README.md',
-      'packages/pdf-a/README.md',
-      'packages/pdf-a-vera-docker/README.md',
-    ].map((path) => ({ status: 'M', path })),
-  ];
-  const input = {
-    baseRootVersion: '1.5.4',
-    markerParentRootVersion: '1.5.4',
-    candidateRootVersion: '1.5.5',
-    markerCommits: [
-      { sha: 'a'.repeat(40), subject: 'docs(repo): govern the 1.5.5 stable patch candidate' },
-      { sha: 'b'.repeat(40), subject: 'chore(repo): version fixed group to 1.5.5' },
-      { sha: 'c'.repeat(40), subject: 'fix(repo): classify the exact 1.5.5 release candidate' },
-    ],
-    markerChanges,
-    // The parent tree lists its changesets in path order; the classifier binds the set.
-    markerParentChangesets: [...changesets].reverse(),
-    followUpChanges: [
-      { status: 'M', path: 'law/policy/forbidden-action-authorizations.json' },
-      { status: 'M', path: 'law/policy/registry-version-anomalies.json' },
-      { status: 'M', path: 'law/trace.json' },
-      { status: 'M', path: 'scripts/lib/registry-version-policy.mjs' },
-      { status: 'M', path: 'scripts/lib/release-context.mjs' },
-      { status: 'M', path: 'scripts/run-release-preparation.mjs' },
-      { status: 'M', path: 'test/scripts/local-rc-blocker-contract.test.mjs' },
-      { status: 'M', path: 'test/scripts/release-version-policy.test.mjs' },
-    ],
-    rootManifestMatchesMarker: true,
-    packageStates,
-    changesetIdsOnDisk: [],
-    preState: null,
-    markerParentPreState: null,
-  };
-  assert.equal(isFifthStablePatchVersionedCandidate(input), true);
-  assert.equal(isSixthStablePatchVersionedCandidate(input), false);
-  assert.equal(isFourthStablePatchVersionedCandidate(input), false);
-  assert.equal(isThirdStablePatchVersionedCandidate(input), false);
-  assert.equal(isSecondStablePatchVersionedCandidate(input), false);
-
-  for (const [label, mutate] of [
-    [
-      'base is not the 1.5.4 main',
-      (value) => {
-        value.baseRootVersion = '1.5.3';
-      },
-    ],
-    [
-      'wrong parent root version',
-      (value) => {
-        value.markerParentRootVersion = '1.5.3';
-      },
-    ],
-    [
-      'wrong candidate root version',
-      (value) => {
-        value.candidateRootVersion = '1.5.6';
-      },
-    ],
-    [
-      'wrong marker subject',
-      (value) => {
-        value.markerCommits[1].subject = 'chore(repo): version fixed group to 1.5.4';
-      },
-    ],
-    [
-      'marker first',
-      (value) => {
-        value.markerCommits.shift();
-      },
-    ],
-    [
-      'duplicate marker',
-      (value) => {
-        value.markerCommits.push({
-          sha: 'd'.repeat(40),
-          subject: 'chore(repo): version fixed group to 1.5.5',
-        });
-      },
-    ],
-    [
-      'one changeset missing from the parent',
-      (value) => {
-        value.markerParentChangesets.pop();
-      },
-    ],
-    [
-      'extra parent changeset',
-      (value) => {
-        value.markerParentChangesets.push('.changeset/late-change.md');
-      },
-    ],
-    [
-      'one changeset deletion missing',
-      (value) => {
-        value.markerChanges.shift();
-      },
-    ],
-    [
-      'missing package manifest',
-      (value) => {
-        value.markerChanges = value.markerChanges.filter(
-          ({ path }) => path !== value.packageStates[0].manifestPath,
-        );
-      },
-    ],
-    [
-      'missing generated support path',
-      (value) => {
-        value.markerChanges = value.markerChanges.filter(
-          ({ path }) => path !== 'packages/pdf/README.md',
-        );
-      },
-    ],
-    [
-      'extra generated path',
-      (value) => {
-        value.markerChanges.push({ status: 'M', path: 'packages/core/README.md' });
-      },
-    ],
-    [
-      'one stale package version',
-      (value) => {
-        value.packageStates[0].candidateVersion = '1.5.4';
-      },
-    ],
-    [
-      'one wrong parent package version',
-      (value) => {
-        value.packageStates[0].parentVersion = '1.5.2';
-      },
-    ],
-    [
-      'pending changeset',
-      (value) => {
-        value.changesetIdsOnDisk.push('late-change');
-      },
-    ],
-    [
-      'pre mode retained',
-      (value) => {
-        value.preState = { mode: 'pre', tag: 'rc' };
-      },
-    ],
-    [
-      'source follow-up',
-      (value) => {
-        value.followUpChanges.push({ status: 'M', path: 'packages/outbox/src/outbox.service.ts' });
-      },
-    ],
-    [
-      'migration follow-up',
-      (value) => {
-        value.followUpChanges.push({
-          status: 'A',
-          path: 'packages/data/migrations/platform/0025_late.sql',
-        });
-      },
-    ],
-    [
-      'workflow follow-up',
-      (value) => {
-        value.followUpChanges.push({ status: 'M', path: '.github/workflows/release.yml' });
-      },
-    ],
-    [
-      'root manifest follow-up',
-      (value) => {
-        value.followUpChanges.push({ status: 'M', path: 'package.json' });
-      },
-    ],
-    [
-      'unrelated law follow-up',
-      (value) => {
-        value.followUpChanges.push({ status: 'M', path: 'law/adr/unrelated.md' });
-      },
-    ],
-    [
-      'second-patch Semgrep follow-up is not carried over',
-      (value) => {
-        value.followUpChanges.push({ status: 'M', path: '.semgrepignore' });
-      },
-    ],
-    [
-      'missing exact root binding',
-      (value) => {
-        value.rootManifestMatchesMarker = false;
-      },
-    ],
-    [
-      'deleted follow-up',
-      (value) => {
-        value.followUpChanges.push({ status: 'D', path: 'law/trace.json' });
-      },
-    ],
-  ]) {
-    const invalid = structuredClone(input);
-    mutate(invalid);
-    assert.equal(isFifthStablePatchVersionedCandidate(invalid), false, label);
-  }
-});
-
-test('stable 1.5.6 patch context consumes exactly the 4 pending changesets from the published 1.5.5 base', () => {
-  const changesets = [
-    '.changeset/ngsse-open-status.md',
-    '.changeset/offline-sync-1-5-6-slice.md',
-    '.changeset/outbox-named-destinations.md',
-    '.changeset/signature-trust-profile-sets.md',
-  ];
-  const packageStates = historicalPublicPackages().map(({ name, manifestPath }) => ({
-    name,
-    manifestPath: relative(repoRoot, manifestPath),
-    parentVersion: '1.5.5',
-    candidateVersion: '1.5.6',
-  }));
-  assert.equal(packageStates.length, 44);
-  const markerChanges = [
-    ...changesets.map((path) => ({ status: 'D', path })),
-    ...packageStates.flatMap(({ manifestPath }) => [
-      { status: 'M', path: manifestPath },
-      { status: 'M', path: manifestPath.replace(/package\.json$/u, 'CHANGELOG.md') },
-    ]),
-    ...[
-      'docs/meta/security/sbom.cdx.json',
-      'package.json',
-      'tools/create-stynx-app/template/package.json',
-      'packages/pdf/README.md',
-      'packages/pdf-a/README.md',
-      'packages/pdf-a-vera-docker/README.md',
-    ].map((path) => ({ status: 'M', path })),
-  ];
-  const input = {
-    baseRootVersion: '1.5.5',
-    markerParentRootVersion: '1.5.5',
-    candidateRootVersion: '1.5.6',
-    markerCommits: [
-      { sha: 'a'.repeat(40), subject: 'docs(repo): govern the 1.5.6 stable patch candidate' },
-      { sha: 'b'.repeat(40), subject: 'chore(repo): version fixed group to 1.5.6' },
-      { sha: 'c'.repeat(40), subject: 'fix(repo): classify the exact 1.5.6 release candidate' },
-    ],
-    markerChanges,
-    // The parent tree lists its changesets in path order; the classifier binds the set.
-    markerParentChangesets: [...changesets].reverse(),
-    followUpChanges: [
-      { status: 'M', path: 'law/policy/forbidden-action-authorizations.json' },
-      { status: 'M', path: 'law/policy/registry-version-anomalies.json' },
-      { status: 'M', path: 'law/trace.json' },
-      { status: 'M', path: 'scripts/lib/registry-version-policy.mjs' },
-      { status: 'M', path: 'scripts/lib/release-context.mjs' },
-      { status: 'M', path: 'scripts/run-release-preparation.mjs' },
-      { status: 'M', path: 'test/scripts/local-rc-blocker-contract.test.mjs' },
-      { status: 'M', path: 'test/scripts/release-version-policy.test.mjs' },
-    ],
-    rootManifestMatchesMarker: true,
-    packageStates,
-    changesetIdsOnDisk: [],
-    preState: null,
-    markerParentPreState: null,
-  };
-  assert.equal(isSixthStablePatchVersionedCandidate(input), true);
-  assert.equal(isFifthStablePatchVersionedCandidate(input), false);
-  assert.equal(isFourthStablePatchVersionedCandidate(input), false);
-  assert.equal(isThirdStablePatchVersionedCandidate(input), false);
-  assert.equal(isSecondStablePatchVersionedCandidate(input), false);
-
-  for (const [label, mutate] of [
-    [
-      'base is not the published 1.5.5 main',
-      (value) => {
-        value.baseRootVersion = '1.5.4';
-      },
-    ],
-    [
-      'wrong parent root version',
-      (value) => {
-        value.markerParentRootVersion = '1.5.4';
-      },
-    ],
-    [
-      'wrong candidate root version',
-      (value) => {
-        value.candidateRootVersion = '1.5.7';
-      },
-    ],
-    [
-      'wrong marker subject',
-      (value) => {
-        value.markerCommits[1].subject = 'chore(repo): version fixed group to 1.5.5';
-      },
-    ],
-    [
-      'marker first',
-      (value) => {
-        value.markerCommits.shift();
-      },
-    ],
-    [
-      'duplicate marker',
-      (value) => {
-        value.markerCommits.push({
-          sha: 'd'.repeat(40),
-          subject: 'chore(repo): version fixed group to 1.5.6',
-        });
-      },
-    ],
-    [
-      'one changeset missing from the parent',
-      (value) => {
-        value.markerParentChangesets.pop();
-      },
-    ],
-    [
-      'extra parent changeset',
-      (value) => {
-        value.markerParentChangesets.push('.changeset/late-change.md');
-      },
-    ],
-    [
-      'one changeset deletion missing',
-      (value) => {
-        value.markerChanges.shift();
-      },
-    ],
-    [
-      'missing package manifest',
-      (value) => {
-        value.markerChanges = value.markerChanges.filter(
-          ({ path }) => path !== value.packageStates[0].manifestPath,
-        );
-      },
-    ],
-    [
-      'missing generated support path',
-      (value) => {
-        value.markerChanges = value.markerChanges.filter(
-          ({ path }) => path !== 'packages/pdf/README.md',
-        );
-      },
-    ],
-    [
-      'extra generated path',
-      (value) => {
-        value.markerChanges.push({ status: 'M', path: 'packages/core/README.md' });
-      },
-    ],
-    [
-      'one stale package version',
-      (value) => {
-        value.packageStates[0].candidateVersion = '1.5.5';
-      },
-    ],
-    [
-      'one wrong parent package version',
-      (value) => {
-        value.packageStates[0].parentVersion = '1.5.4';
-      },
-    ],
-    [
-      'pending changeset',
-      (value) => {
-        value.changesetIdsOnDisk.push('late-change');
-      },
-    ],
-    [
-      'pre mode retained',
-      (value) => {
-        value.preState = { mode: 'pre', tag: 'rc' };
-      },
-    ],
-    [
-      'source follow-up',
-      (value) => {
-        value.followUpChanges.push({ status: 'M', path: 'packages/outbox/src/outbox.service.ts' });
-      },
-    ],
-    [
-      'migration follow-up',
-      (value) => {
-        value.followUpChanges.push({
-          status: 'A',
-          path: 'packages/data/migrations/platform/0025_late.sql',
-        });
-      },
-    ],
-    [
-      'workflow follow-up',
-      (value) => {
-        value.followUpChanges.push({ status: 'M', path: '.github/workflows/release.yml' });
-      },
-    ],
-    [
-      'root manifest follow-up',
-      (value) => {
-        value.followUpChanges.push({ status: 'M', path: 'package.json' });
-      },
-    ],
-    [
-      'unrelated law follow-up',
-      (value) => {
-        value.followUpChanges.push({ status: 'M', path: 'law/adr/unrelated.md' });
-      },
-    ],
-    [
-      'second-patch Semgrep follow-up is not carried over',
-      (value) => {
-        value.followUpChanges.push({ status: 'M', path: '.semgrepignore' });
-      },
-    ],
-    [
-      'missing exact root binding',
-      (value) => {
-        value.rootManifestMatchesMarker = false;
-      },
-    ],
-    [
-      'deleted follow-up',
-      (value) => {
-        value.followUpChanges.push({ status: 'D', path: 'law/trace.json' });
-      },
-    ],
-  ]) {
-    const invalid = structuredClone(input);
-    mutate(invalid);
-    assert.equal(isSixthStablePatchVersionedCandidate(invalid), false, label);
-  }
-});
-
-function seventhStablePatchFixture() {
-  const changesets = [
-    '.changeset/offline-sync-1-5-7-pending-review-context.md',
-    '.changeset/outbox-configurable-app-role.md',
-  ];
-  const packageStates = historicalPublicPackages().map(({ name, manifestPath }) => ({
-    name,
-    manifestPath: relative(repoRoot, manifestPath),
-    parentVersion: '1.5.6',
-    candidateVersion: '1.5.7',
-  }));
-  return {
-    baseRootVersion: '1.5.6',
-    markerParentRootVersion: '1.5.6',
-    candidateRootVersion: '1.5.7',
-    markerCommits: [
-      { sha: 'a'.repeat(40), subject: 'docs(repo): govern the 1.5.7 stable patch candidate' },
-      { sha: 'b'.repeat(40), subject: 'chore(repo): version fixed group to 1.5.7' },
-      { sha: 'c'.repeat(40), subject: 'test(repo): bind the 1.5.7 release candidate' },
-    ],
-    markerChanges: [
-      ...changesets.map((path) => ({ status: 'D', path })),
-      ...packageStates.flatMap(({ manifestPath }) => [
-        { status: 'M', path: manifestPath },
-        { status: 'M', path: manifestPath.replace(/package\.json$/u, 'CHANGELOG.md') },
-      ]),
-      ...[
-        'docs/meta/security/sbom.cdx.json',
-        'package.json',
-        'tools/create-stynx-app/template/package.json',
-        'packages/pdf/README.md',
-        'packages/pdf-a/README.md',
-        'packages/pdf-a-vera-docker/README.md',
-      ].map((path) => ({ status: 'M', path })),
-    ],
-    markerParentChangesets: [...changesets].reverse(),
-    followUpChanges: [
-      { status: 'M', path: 'law/policy/forbidden-action-authorizations.json' },
-      { status: 'M', path: 'law/policy/registry-version-anomalies.json' },
-      { status: 'M', path: 'law/trace.json' },
-      { status: 'M', path: 'test/scripts/local-rc-blocker-contract.test.mjs' },
-      { status: 'M', path: 'test/scripts/release-version-policy.test.mjs' },
-    ],
-    rootManifestMatchesMarker: true,
-    packageStates,
-    changesetIdsOnDisk: [],
-    preState: null,
-    markerParentPreState: null,
-  };
-}
-
-test('stable 1.5.7 patch context accepts exactly the two feature changesets and 44 packages from published 1.5.6', () => {
-  const input = seventhStablePatchFixture();
-  assert.equal(input.packageStates.length, 44);
-  assert.equal(input.markerParentChangesets.length, 2);
-  assert.equal(isSeventhStablePatchVersionedCandidate(input), true);
-  assert.equal(isSixthStablePatchVersionedCandidate(input), false);
-  assert.equal(
-    isSeventhStablePatchVersionedCandidate({ ...input, followUpChanges: [] }),
-    true,
-    'the version marker itself is sufficient without later evidence commits',
-  );
-});
-
-test('stable 1.5.7 patch context rejects drift in release identity, marker, package population and follow-up scope', () => {
-  const input = seventhStablePatchFixture();
-  const mutations = [
-    ['wrong published base', (value) => (value.baseRootVersion = '1.5.5')],
-    ['wrong marker parent', (value) => (value.markerParentRootVersion = '1.5.5')],
-    ['wrong candidate', (value) => (value.candidateRootVersion = '1.5.8')],
-    ['missing parent changeset', (value) => value.markerParentChangesets.pop()],
-    [
-      'unexpected parent changeset',
-      (value) => value.markerParentChangesets.push('.changeset/unrelated-feature.md'),
-    ],
-    ['unconsumed changeset', (value) => value.changesetIdsOnDisk.push('late-change')],
-    ['missing changeset deletion', (value) => value.markerChanges.shift()],
-    [
-      'wrong marker version',
-      (value) => (value.markerCommits[1].subject = 'chore(repo): version fixed group to 1.5.6'),
-    ],
-    [
-      'extra version marker',
-      (value) =>
-        value.markerCommits.push({
-          sha: 'd'.repeat(40),
-          subject: 'chore(repo): version fixed group to 1.5.7',
-        }),
-    ],
-    ['marker without preparation', (value) => value.markerCommits.shift()],
-    ['missing package', (value) => value.packageStates.pop()],
-    [
-      'duplicate package identity',
-      (value) => (value.packageStates[1].name = value.packageStates[0].name),
-    ],
-    [
-      'duplicate package manifest',
-      (value) => (value.packageStates[1].manifestPath = value.packageStates[0].manifestPath),
-    ],
-    ['stale package version', (value) => (value.packageStates[0].candidateVersion = '1.5.6')],
-    ['wrong parent package version', (value) => (value.packageStates[0].parentVersion = '1.5.5')],
-    [
-      'missing package marker change',
-      (value) => {
-        value.markerChanges = value.markerChanges.filter(
-          ({ path }) => path !== value.packageStates[0].manifestPath,
-        );
-      },
-    ],
-    ['root bytes changed after marker', (value) => (value.rootManifestMatchesMarker = false)],
-    ['prerelease state retained', (value) => (value.preState = { mode: 'pre', tag: 'rc' })],
-  ];
-  for (const path of [
-    'packages/offline-sync/src/offline-sync.service.ts',
-    'packages/offline-sync/migrations/0005_unreviewed.sql',
-    '.github/workflows/release.yml',
-    'package.json',
-    'law/adr/unrelated.md',
-    'test/scripts/unrelated.test.mjs',
-  ]) {
-    mutations.push([
-      `unapproved post-marker path: ${path}`,
-      (value) => value.followUpChanges.push({ status: 'M', path }),
-    ]);
-  }
-  for (const [label, mutate] of mutations) {
-    const invalid = structuredClone(input);
-    mutate(invalid);
-    assert.equal(isSeventhStablePatchVersionedCandidate(invalid), false, label);
-  }
-});
-
-function patch161ReleaseFixture() {
-  const marker = '1e329a5e';
-  const historicalHead = '546c7ec8';
-  const gitBytes = (revision, path) => {
-    const result = spawnSync('git', ['show', `${revision}:${path}`], { cwd: repoRoot });
-    assert.equal(result.status, 0, result.stderr.toString());
-    return result.stdout;
-  };
-  const gitJson = (revision, path) => JSON.parse(gitBytes(revision, path).toString());
-  const changed = spawnSync(
-    'git',
-    ['diff', '--name-status', '--no-renames', `${marker}^`, marker],
-    { cwd: repoRoot, encoding: 'utf8' },
-  );
-  assert.equal(changed.status, 0, changed.stderr);
-  const markerChanges = changed.stdout
-    .trim()
-    .split('\n')
-    .map((line) => {
-      const [status, path] = line.split('\t');
-      return { status, path };
-    });
-  const followUp = spawnSync(
-    'git',
-    ['diff', '--name-status', '--no-renames', marker, historicalHead],
-    {
-      cwd: repoRoot,
-      encoding: 'utf8',
-    },
-  );
-  assert.equal(followUp.status, 0, followUp.stderr);
-  const followUpChanges = followUp.stdout
-    .trim()
-    .split('\n')
-    .map((line) => {
-      const [status, path] = line.split('\t');
-      return { status, path };
-    });
-  assert.equal(followUpChanges.length, 95);
-  return {
-    baseRootVersion: '1.6.0',
-    markerParentRootVersion: '1.6.0',
-    candidateRootVersion: '1.6.1',
-    markerCommits: [
-      { sha: 'a'.repeat(40), subject: 'docs(repo): govern the 1.6.1 patch candidate' },
-      { sha: 'b'.repeat(40), subject: 'chore(release): prepare the 1.6.1 fixed group' },
-      { sha: 'c'.repeat(40), subject: 'test(repo): bind the 1.6.1 release candidate' },
-    ],
-    markerChanges,
-    markerParentChangesets: ['.changeset/offline-acceptance-evidence.md'],
-    followUpChanges,
-    rootManifestMatchesMarker: false,
-    rootManifestAtMarker: gitJson(marker, 'package.json'),
-    rootManifestAtHead: gitJson(historicalHead, 'package.json'),
-    storageVersionArtifacts: releaseContext.versionedStorageTemplates.map(({ path }) => ({
-      path,
-      before: gitBytes(`${marker}^`, path),
-      after: gitBytes(marker, path),
-      baseVersion: '1.6.0',
-      version: '1.6.1',
-    })),
-    packageStates: historicalPublicPackages().map(({ name, manifestPath }) => ({
-      name,
-      manifestPath: relative(repoRoot, manifestPath),
-      parentVersion: gitJson(`${marker}^`, relative(repoRoot, manifestPath)).version,
-      candidateVersion: gitJson(historicalHead, relative(repoRoot, manifestPath)).version,
-    })),
-    changesetIdsOnDisk: [],
-    preState: null,
-    markerParentPreState: null,
-  };
-}
-
-test('stable 1.6.1 patch context accepts the actual consumed marker, both version-only storage templates and exact DEVAI adoption', () => {
-  const input = patch161ReleaseFixture();
-  assert.equal(typeof releaseContext.isPatch161VersionedCandidate, 'function');
-  assert.equal(input.markerChanges.length, 97);
-  assert.equal(input.packageStates.length, 44);
-  assert.equal(input.storageVersionArtifacts.length, 2);
-  assert.equal(input.rootManifestAtMarker.devDependencies['@aarusso-nyx/devai'], '2.6.0');
-  assert.equal(input.rootManifestAtHead.devDependencies['@aarusso-nyx/devai'], '2.6.1');
-  assert.equal(releaseContext.isPatch161VersionedCandidate(input), true);
-  assert.equal(isSeventhStablePatchVersionedCandidate(input), false);
-});
-
-test('stable 1.6.1 patch context refuses wrong markers, package groups, storage bodies and unrelated post-version changes', () => {
-  const original = patch161ReleaseFixture();
-  assert.equal(typeof releaseContext.isPatch161VersionedCandidate, 'function');
-  const mutations = [
-    ['wrong base', (value) => (value.baseRootVersion = '1.5.7')],
-    ['wrong marker parent', (value) => (value.markerParentRootVersion = '1.5.7')],
-    ['wrong candidate', (value) => (value.candidateRootVersion = '1.6.2')],
-    ['missing consumed changeset', (value) => (value.markerParentChangesets = [])],
-    [
-      'extra consumed changeset',
-      (value) => value.markerParentChangesets.push('.changeset/unreviewed.md'),
-    ],
-    ['unconsumed changeset', (value) => value.changesetIdsOnDisk.push('unreviewed')],
-    [
-      'wrong marker',
-      (value) => (value.markerCommits[1].subject = 'chore(repo): version fixed group to 1.6.1'),
-    ],
-    [
-      'duplicate marker',
-      (value) =>
-        value.markerCommits.push({ sha: 'd'.repeat(40), subject: value.markerCommits[1].subject }),
-    ],
-    ['missing preparation', (value) => value.markerCommits.shift()],
-    ['missing package', (value) => value.packageStates.pop()],
-    [
-      'duplicate package identity',
-      (value) => (value.packageStates[1].name = value.packageStates[0].name),
-    ],
-    [
-      'duplicate package manifest',
-      (value) => (value.packageStates[1].manifestPath = value.packageStates[0].manifestPath),
-    ],
-    ['stale package', (value) => (value.packageStates[0].candidateVersion = '1.6.0')],
-    ['wrong package parent', (value) => (value.packageStates[0].parentVersion = '1.5.7')],
-    [
-      'missing marker manifest',
-      (value) => {
-        value.markerChanges = value.markerChanges.filter(
-          ({ path }) => path !== value.packageStates[0].manifestPath,
-        );
-      },
-    ],
-    ['missing storage snapshot', (value) => value.storageVersionArtifacts.pop()],
-    ['wrong storage version', (value) => (value.storageVersionArtifacts[0].version = '1.6.2')],
-    [
-      'storage body change',
-      (value) =>
-        (value.storageVersionArtifacts[0].after = Buffer.concat([
-          value.storageVersionArtifacts[0].after,
-          Buffer.from('\n// unreviewed storage body\n'),
-        ])),
-    ],
-    [
-      'missing storage marker',
-      (value) => {
-        value.markerChanges = value.markerChanges.filter(
-          ({ path }) => path !== value.storageVersionArtifacts[0].path,
-        );
-      },
-    ],
-    ['unrelated root script', (value) => (value.rootManifestAtHead.scripts.lint = 'true')],
-    [
-      'wrong DEVAI candidate',
-      (value) => (value.rootManifestAtHead.devDependencies['@aarusso-nyx/devai'] = '2.6.2'),
-    ],
-    [
-      'wrong DEVAI marker',
-      (value) => (value.rootManifestAtMarker.devDependencies['@aarusso-nyx/devai'] = '2.5.0'),
-    ],
-    ['prerelease retained', (value) => (value.preState = { mode: 'pre', tag: 'rc' })],
-    [
-      'parent prerelease retained',
-      (value) => (value.markerParentPreState = { mode: 'pre', tag: 'rc' }),
-    ],
-    [
-      'old work-round wildcard',
-      (value) =>
-        value.followUpChanges.push({ status: 'M', path: 'work/rounds/R-0003/unreviewed.md' }),
-    ],
-    [
-      'unreviewed law',
-      (value) => value.followUpChanges.push({ status: 'M', path: 'law/adr/unreviewed.md' }),
-    ],
-    [
-      'unreviewed product',
-      (value) =>
-        value.followUpChanges.push({ status: 'M', path: 'packages/auth/src/unreviewed.ts' }),
-    ],
-    [
-      'workflow mutation',
-      (value) => value.followUpChanges.push({ status: 'M', path: '.github/workflows/release.yml' }),
-    ],
-    [
-      'deleted follow-up',
-      (value) => value.followUpChanges.push({ status: 'D', path: 'law/trace.json' }),
-    ],
-    [
-      'duplicate follow-up path',
-      (value) => value.followUpChanges.push({ ...value.followUpChanges[0] }),
-    ],
-    [
-      'wrong follow-up status',
-      (value) => value.followUpChanges.push({ status: 'A', path: 'package.json' }),
-    ],
-  ];
-  const clone = () => ({
-    ...structuredClone(original),
-    storageVersionArtifacts: original.storageVersionArtifacts.map((artifact) => ({
-      ...artifact,
-      before: Buffer.from(artifact.before),
-      after: Buffer.from(artifact.after),
-    })),
-  });
-  assert.equal(releaseContext.isPatch161VersionedCandidate(clone()), true);
-  for (const [label, mutate] of mutations) {
-    const invalid = clone();
-    mutate(invalid);
-    assert.equal(releaseContext.isPatch161VersionedCandidate(invalid), false, label);
-  }
-});
-
-function patch162ReleaseFixture() {
-  const uniqueAncestorBySubject = (subject) => {
-    const result = spawnSync('git', ['log', '--first-parent', '--format=%H%x09%s', 'HEAD'], {
-      cwd: repoRoot,
-      encoding: 'utf8',
-    });
-    assert.equal(result.status, 0, result.stderr);
-    const matches = result.stdout
-      .trim()
-      .split('\n')
-      .map((line) => line.split('\t'))
-      .filter(([, actualSubject]) => actualSubject === subject);
-    assert.equal(matches.length, 1, `expected one ancestor with subject: ${subject}`);
-    assert.match(matches[0][0], /^[0-9a-f]{40}$/u);
-    return matches[0][0];
-  };
-  const marker = uniqueAncestorBySubject(releaseContextConstants.patch162VersionCommitSubject);
-  // This fixture describes the reviewed release follow-up, not later repository history.
-  const fixtureHead = uniqueAncestorBySubject('docs(stynx-workspace): bind 24-path release scope');
-  const gitBytes = (revision, path) => {
-    const result = spawnSync('git', ['show', `${revision}:${path}`], { cwd: repoRoot });
-    assert.equal(result.status, 0, result.stderr.toString());
-    return result.stdout;
-  };
-  const gitJson = (revision, path) => JSON.parse(gitBytes(revision, path).toString());
-  const gitChanges = (from, to) => {
-    const result = spawnSync('git', ['diff', '--name-status', '--no-renames', from, to], {
-      cwd: repoRoot,
-      encoding: 'utf8',
-    });
-    assert.equal(result.status, 0, result.stderr);
-    return result.stdout
-      .trim()
-      .split('\n')
-      .map((line) => {
-        const [status, path] = line.split('\t');
-        return { status, path };
-      });
-  };
-  const markerChanges = gitChanges(`${marker}^`, marker);
-  const rootManifestAtMarker = gitJson(marker, 'package.json');
-  const followUpChanges = gitChanges(marker, fixtureHead);
-  return {
-    baseRootVersion: '1.6.1',
-    markerParentRootVersion: gitJson(`${marker}^`, 'package.json').version,
-    candidateRootVersion: rootManifestAtMarker.version,
-    markerCommits: [
-      { sha: 'a'.repeat(40), subject: 'docs(release): govern 1.6.2' },
-      { sha: marker, subject: releaseContextConstants.patch162VersionCommitSubject },
-      { sha: 'b'.repeat(40), subject: 'test(release): inspect 1.6.2' },
-    ],
-    markerChanges,
-    markerParentChangesets: ['.changeset/contracts-built-barrel-smoke.md'],
-    followUpChanges,
-    rootManifestMatchesMarker: true,
-    rootManifestAtMarker,
-    rootManifestAtHead: gitJson(fixtureHead, 'package.json'),
-    storageVersionArtifacts: releaseContext.versionedStorageTemplates.map(({ path }) => ({
-      path,
-      before: gitBytes(`${marker}^`, path),
-      after: gitBytes(marker, path),
-      baseVersion: '1.6.1',
-      version: '1.6.2',
-    })),
-    packageStates: historicalPublicPackages().map(({ name, manifestPath }) => {
-      const path = relative(repoRoot, manifestPath);
-      return {
-        name,
-        manifestPath: path,
-        parentVersion: gitJson(`${marker}^`, path).version,
-        candidateVersion: gitJson(marker, path).version,
-      };
-    }),
-    changesetIdsOnDisk: [],
-    preState: null,
-    markerParentPreState: null,
-  };
-}
-
-test('stable 1.6.2 patch accepts the actual 96-path marker and version-only storage templates', () => {
-  const input = patch162ReleaseFixture();
-  assert.equal(input.markerChanges.length, 96);
-  assert.equal(input.packageStates.length, 44);
-  assert.equal(input.storageVersionArtifacts.length, 2);
-  assert.equal(input.followUpChanges.length, 24);
-  const changed = new Map(input.followUpChanges.map(({ path, status }) => [path, status]));
-  for (const path of [
-    '.devai/config/adopter-policy-binding.json',
-    '.devai/config/authority-policy.json',
-    '.devai/config/upgrade-receipt.json',
-    '.devai/constitution.md',
-    'law/policy/devai-package-identity.json',
-    'package.json',
-    'pnpm-lock.yaml',
-    'test/scripts/api-task-source-custody.test.mjs',
-    'test/scripts/devai-adoption-contract.test.mjs',
-    'test/scripts/storage-version-pipeline.test.mjs',
-    'test/scripts/validate.js',
-  ]) {
-    assert.equal(changed.get(path), 'M', path);
-  }
-  assert.equal(changed.get('law/adr/2026-10-13-devai-2.6.2-adoption.md'), 'A');
-  assert.equal(input.rootManifestAtMarker.devDependencies['@aarusso-nyx/devai'], '2.6.1');
-  assert.equal(input.rootManifestAtHead.devDependencies['@aarusso-nyx/devai'], '2.6.2');
-  assert.equal(releaseContext.isPatch162VersionedCandidate(input), true);
-});
-
-test('stable 1.6.2 patch refuses marker, roster, storage, follow-up and root drift', () => {
-  const original = patch162ReleaseFixture();
-  const clone = () => ({
-    ...structuredClone(original),
-    storageVersionArtifacts: original.storageVersionArtifacts.map((artifact) => ({
-      ...artifact,
-      before: Buffer.from(artifact.before),
-      after: Buffer.from(artifact.after),
-    })),
-  });
-  const mutations = [
-    ['wrong base', (value) => (value.baseRootVersion = '1.6.0')],
-    ['wrong marker parent', (value) => (value.markerParentRootVersion = '1.6.0')],
-    ['wrong marker subject', (value) => (value.markerCommits[1].subject = 'chore: other version')],
-    [
-      'duplicate marker',
-      (value) =>
-        value.markerCommits.push({ sha: 'c'.repeat(40), subject: value.markerCommits[1].subject }),
-    ],
-    ['missing consumed changeset', (value) => (value.markerParentChangesets = [])],
-    ['unconsumed changeset', (value) => value.changesetIdsOnDisk.push('unreviewed')],
-    ['missing package', (value) => value.packageStates.pop()],
-    ['duplicate package', (value) => (value.packageStates[1].name = value.packageStates[0].name)],
-    ['wrong package version', (value) => (value.packageStates[0].candidateVersion = '1.6.1')],
-    [
-      'missing package marker path',
-      (value) => {
-        value.markerChanges = value.markerChanges.filter(
-          ({ path }) => path !== value.packageStates[0].manifestPath,
-        );
-      },
-    ],
-    [
-      'extra marker path',
-      (value) => value.markerChanges.push({ status: 'M', path: 'docs/unreviewed.md' }),
-    ],
-    ['duplicate marker path', (value) => value.markerChanges.push({ ...value.markerChanges[0] })],
-    ['wrong marker status', (value) => (value.markerChanges[0].status = 'M')],
-    ['missing storage snapshot', (value) => value.storageVersionArtifacts.pop()],
-    [
-      'tampered storage body',
-      (value) => {
-        value.storageVersionArtifacts[0].after = Buffer.concat([
-          value.storageVersionArtifacts[0].after,
-          Buffer.from('// unreviewed body\n'),
-        ]);
-      },
-    ],
-    [
-      'missing storage marker path',
-      (value) => {
-        value.markerChanges = value.markerChanges.filter(
-          ({ path }) => path !== value.storageVersionArtifacts[0].path,
-        );
-      },
-    ],
-    [
-      'unreviewed follow-up',
-      (value) =>
-        value.followUpChanges.push({ status: 'M', path: 'packages/core/src/unreviewed.ts' }),
-    ],
-    ['duplicate follow-up', (value) => value.followUpChanges.push({ ...value.followUpChanges[0] })],
-    [
-      'missing declared follow-up',
-      (value) => {
-        value.followUpChanges = value.followUpChanges.filter(
-          ({ path }) => path !== 'law/adr/2026-10-13-devai-2.6.2-adoption.md',
-        );
-      },
-    ],
-    [
-      'missing generated bind follow-up',
-      (value) => {
-        value.followUpChanges = value.followUpChanges.filter(
-          ({ path }) => path !== '.devai/config/upgrade-receipt.json',
-        );
-      },
-    ],
-    [
-      'missing storage fixture repair follow-up',
-      (value) => {
-        value.followUpChanges = value.followUpChanges.filter(
-          ({ path }) => path !== 'test/scripts/storage-version-pipeline.test.mjs',
-        );
-      },
-    ],
-    [
-      'missing API task custody fixture follow-up',
-      (value) => {
-        value.followUpChanges = value.followUpChanges.filter(
-          ({ path }) => path !== 'test/scripts/api-task-source-custody.test.mjs',
-        );
-      },
-    ],
-    [
-      'missing package identity validation follow-up',
-      (value) => {
-        value.followUpChanges = value.followUpChanges.filter(
-          ({ path }) => path !== 'test/scripts/validate.js',
-        );
-      },
-    ],
-    ['wrong follow-up status', (value) => (value.followUpChanges[0].status = 'A')],
-    ['deleted follow-up', (value) => (value.followUpChanges[0].status = 'D')],
-    [
-      'wrong DEVAI version',
-      (value) => (value.rootManifestAtHead.devDependencies['@aarusso-nyx/devai'] = '2.6.3'),
-    ],
-    ['unreviewed root field', (value) => (value.rootManifestAtHead.scripts.lint = 'true')],
-    ['prerelease retained', (value) => (value.preState = { mode: 'pre' })],
-  ];
-  assert.equal(releaseContext.isPatch162VersionedCandidate(clone()), true);
-  for (const [label, mutate] of mutations) {
-    const invalid = clone();
-    mutate(invalid);
-    assert.equal(releaseContext.isPatch162VersionedCandidate(invalid), false, label);
-  }
-});
-
-// ADR-RELEASE-0006: the 3.0.0 marker and its closed follow-up population as merged by #410.
-function major300ReleaseFixture() {
-  const uniqueAncestorBySubject = (subject) => {
-    const result = spawnSync('git', ['log', '--first-parent', '--format=%H%x09%s', 'HEAD'], {
-      cwd: repoRoot,
-      encoding: 'utf8',
-    });
-    assert.equal(result.status, 0, result.stderr);
-    const matches = result.stdout
-      .trim()
-      .split('\n')
-      .map((line) => line.split('\t'))
-      .filter(([, actualSubject]) => actualSubject === subject);
-    assert.equal(matches.length, 1, `expected one ancestor with subject: ${subject}`);
-    assert.match(matches[0][0], /^[0-9a-f]{40}$/u);
-    return matches[0][0];
-  };
-  const marker = uniqueAncestorBySubject(releaseContextConstants.major300VersionCommitSubject);
-  // This fixture describes the reviewed version PR, not later repository history.
-  const fixtureHead = uniqueAncestorBySubject(
-    'test(stynx-workspace): admit the 3.0.0 root manifest in the RC freezes',
-  );
-  const git = (args) => {
-    const result = spawnSync('git', args, { cwd: repoRoot, encoding: 'utf8' });
-    assert.equal(result.status, 0, result.stderr);
-    return result.stdout.trim();
-  };
-  const gitBytes = (revision, path) => {
-    const result = spawnSync('git', ['show', `${revision}:${path}`], { cwd: repoRoot });
-    assert.equal(result.status, 0, result.stderr.toString());
-    return result.stdout;
-  };
-  const gitJson = (revision, path) => JSON.parse(gitBytes(revision, path).toString());
-  const gitChanges = (from, to) =>
-    git(['diff', '--name-status', '--no-renames', from, to])
-      .split('\n')
-      .map((line) => {
-        const [status, path] = line.split('\t');
-        return { status, path };
-      });
-  const markerCommits = git([
-    'log',
-    '--first-parent',
-    '--reverse',
-    '--format=%H%x09%s',
-    `${marker}^..${fixtureHead}`,
-  ])
-    .split('\n')
-    .map((line) => {
-      const [sha, subject] = line.split('\t');
-      return { sha, subject };
-    });
-  const markerParentChangesets = git(['ls-tree', '-r', '--name-only', `${marker}^`, '.changeset'])
-    .split('\n')
-    .filter((path) => /^\.changeset\/[^/]+\.md$/u.test(path) && path !== '.changeset/README.md');
-  return {
-    baseRootVersion: gitJson(`${marker}^`, 'package.json').version,
-    markerParentRootVersion: gitJson(`${marker}^`, 'package.json').version,
-    candidateRootVersion: gitJson(fixtureHead, 'package.json').version,
-    markerCommits,
-    markerChanges: gitChanges(`${marker}^`, marker),
-    markerParentChangesets,
-    followUpChanges: gitChanges(marker, fixtureHead),
-    rootManifestMatchesMarker: isDeepStrictEqual(
-      gitJson(marker, 'package.json'),
-      gitJson(fixtureHead, 'package.json'),
-    ),
-    storageVersionArtifacts: releaseContext.versionedStorageTemplates.map(({ path }) => ({
-      path,
-      before: gitBytes(`${marker}^`, path),
-      after: gitBytes(marker, path),
-      baseVersion: '1.6.2',
-      version: '3.0.0',
-    })),
-    packageStates: collectPublicPackages(repoRoot).map(({ name, manifestPath }) => {
-      const path = relative(repoRoot, manifestPath);
-      return {
-        name,
-        manifestPath: path,
-        parentVersion: gitJson(`${marker}^`, path).version,
-        candidateVersion: gitJson(marker, path).version,
-      };
-    }),
-    changesetIdsOnDisk: [],
-    preState: null,
-    markerParentPreState: null,
-  };
-}
-
-test('major 3.0.0 accepts the actual leading marker over the 47-package roster', () => {
-  const input = major300ReleaseFixture();
-  assert.equal(
-    input.markerCommits[0].subject,
-    releaseContextConstants.major300VersionCommitSubject,
-  );
-  assert.equal(input.packageStates.length, 47);
-  assert.equal(input.markerParentChangesets.length, 14);
-  assert.equal(input.storageVersionArtifacts.length, 2);
-  // 14 consumed changesets, 47 manifests, 47 CHANGELOGs, 6 support paths, 2 storage templates.
-  assert.equal(input.markerChanges.length, 116);
-  const added = input.markerChanges.filter(({ status }) => status === 'A').map(({ path }) => path);
-  assert.deepEqual(added.sort(), [
-    'tools/eslint-config/CHANGELOG.md',
-    'tools/migration-linter/CHANGELOG.md',
-    'tools/tsconfig/CHANGELOG.md',
-  ]);
-  assert.deepEqual(input.followUpChanges.map(({ path, status }) => `${status} ${path}`).sort(), [
-    'M scripts/lib/release-context.mjs',
-    'M scripts/run-release-preparation.mjs',
-    'M test/scripts/local-rc-blocker-contract.test.mjs',
-  ]);
-  assert.equal(releaseContext.isMajor300VersionedCandidate(input), true);
-});
-
-test('major 3.0.0 refuses marker order, version, roster, changelog and follow-up drift', () => {
-  const original = major300ReleaseFixture();
-  const clone = () => ({
-    ...structuredClone(original),
-    storageVersionArtifacts: original.storageVersionArtifacts.map((artifact) => ({
-      ...artifact,
-      before: Buffer.from(artifact.before),
-      after: Buffer.from(artifact.after),
-    })),
-  });
-  const tsconfigChangelog = 'tools/tsconfig/CHANGELOG.md';
-  const mutations = [
-    [
-      'marker not first',
-      (value) =>
-        value.markerCommits.unshift({
-          sha: 'a'.repeat(40),
-          subject: 'docs(release): govern 3.0.0',
-        }),
-    ],
-    [
-      'duplicate marker',
-      (value) =>
-        value.markerCommits.push({ sha: 'c'.repeat(40), subject: value.markerCommits[0].subject }),
-    ],
-    ['2.0.0 candidate', (value) => (value.candidateRootVersion = '2.0.0')],
-    ['3.0.1 candidate', (value) => (value.candidateRootVersion = '3.0.1')],
-    ['wrong base', (value) => (value.baseRootVersion = '1.6.1')],
-    ['2.0.0 package version', (value) => (value.packageStates[0].candidateVersion = '2.0.0')],
-    [
-      'missing first-publication CHANGELOG',
-      (value) => {
-        value.markerChanges = value.markerChanges.filter(({ path }) => path !== tsconfigChangelog);
-      },
-    ],
-    [
-      'first-publication CHANGELOG modified, not added',
-      (value) => {
-        value.markerChanges.find(({ path }) => path === tsconfigChangelog).status = 'M';
-      },
-    ],
-    [
-      'extra follow-up path',
-      (value) =>
-        value.followUpChanges.push({ status: 'M', path: 'packages/core/src/unreviewed.ts' }),
-    ],
-    ['missing follow-up path', (value) => value.followUpChanges.pop()],
-    ['wrong follow-up status', (value) => (value.followUpChanges[0].status = 'A')],
-    [
-      '44 packages',
-      (value) => {
-        const tools = new Set([
-          'tools/eslint-config/package.json',
-          'tools/migration-linter/package.json',
-          'tools/tsconfig/package.json',
-        ]);
-        value.packageStates = value.packageStates.filter(
-          ({ manifestPath }) => !tools.has(manifestPath),
-        );
-      },
-    ],
-    ['missing consumed changeset', (value) => value.markerParentChangesets.pop()],
-    ['unconsumed changeset', (value) => value.changesetIdsOnDisk.push('unreviewed')],
-    ['missing storage snapshot', (value) => value.storageVersionArtifacts.pop()],
-    [
-      'extra marker path',
-      (value) => value.markerChanges.push({ status: 'M', path: 'docs/unreviewed.md' }),
-    ],
-    ['root manifest drift', (value) => (value.rootManifestMatchesMarker = false)],
-    ['prerelease retained', (value) => (value.preState = { mode: 'pre' })],
-  ];
-  assert.equal(releaseContext.isMajor300VersionedCandidate(clone()), true);
-  for (const [label, mutate] of mutations) {
-    const invalid = clone();
-    mutate(invalid);
-    assert.equal(releaseContext.isMajor300VersionedCandidate(invalid), false, label);
-  }
-});
-
 test('Semgrep ignore list preserves build exclusions and only exact public PKI fixture keys', () => {
   const entries = readFileSync(join(repoRoot, '.semgrepignore'), 'utf8')
     .split(/\r?\n/u)
@@ -2685,84 +239,28 @@ test('Semgrep ignore list preserves build exclusions and only exact public PKI f
   ]);
 });
 
-test('release preparation routes the final candidate to empty status and skips consumed drafts', () => {
-  const source = repositorySource('scripts/run-release-preparation.mjs');
-  assert.match(source, /isFinalVersionedCandidate/u);
-  assert.match(
-    source,
-    /if \(context\.kind === 'ordinary'\) \{\s*run\('pnpm', \[\s*'exec',\s*'changeset',\s*'status'/u,
-  );
-  assert.match(source, /JSON\.stringify\(\{ changesets: \[\], releases: \[\] \}, null, 2\)/u);
-  assert.match(
-    source,
-    /if \(context\.kind === 'ordinary'\) \{\s*run\('pnpm', \['run', 'release:drafts'\]\)/u,
-  );
-});
-
-test('version rebaseline permits only the three generated dependency README consequences', () => {
-  assert.match(
-    repositorySource('scripts/run-release-preparation.mjs'),
-    /const expectedManifestSet = new Set\(expectedManifests\);[\s\S]*expectedManifestSet\.has\(path\)/u,
-  );
-  const context = {
-    baseCommit: preparedBaseCommit,
-    headCommit: preparedHeadCommit,
-    commits: [{ sha: preparedHeadCommit, subject: 'ci: version packages' }],
-    versionParent: preparedBaseCommit,
-    versionChanges: [
-      { status: 'M', path: 'packages/pdf/package.json' },
-      { status: 'M', path: 'packages/pdf/CHANGELOG.md' },
-      { status: 'M', path: 'packages/pdf/README.md' },
-      { status: 'M', path: 'packages/pdf-a/README.md' },
-      { status: 'M', path: 'packages/pdf-a-vera-docker/README.md' },
-    ],
-    followUpChanges: [],
-    rootManifestFollowUpValid: false,
-    versionRebaselineValid: true,
-  };
-
-  assert.deepEqual(classifyReleaseContext(context), {
-    kind: 'version-pr',
-    baseCommit: preparedBaseCommit,
-    headCommit: preparedHeadCommit,
-    versionCommit: preparedHeadCommit,
-    changesetCount: 0,
-    packageCount: 1,
-    rebaseline: true,
-  });
-
-  const unrelatedReadme = structuredClone(context);
-  unrelatedReadme.versionChanges.push({ status: 'M', path: 'packages/core/README.md' });
-  assert.throws(
-    () => classifyReleaseContext(unrelatedReadme),
-    (error) =>
-      error instanceof ReleaseContextError && error.code === 'RELEASE_CONTEXT_VERSION_DIFF',
-  );
-});
-
-test('Architect policy and workspace structurally define exactly 47/44/3', () => {
+test('Architect policy and workspace structurally define exactly 47/47/0', () => {
   const { roster: mutationRoster, failures: mutationFailures } = discoverMutationRoster(repoRoot);
   const mutationNames = mutationRoster.map(({ packageName }) => packageName).sort();
   assert.equal(registryVersionPolicyConstants.packageCount, 47);
   assert.equal(packageNames.length, 47);
   assert.equal(new Set(packageNames).size, 47);
-  assert.equal(publishedPackageNames.length, 44);
-  assert.deepEqual(firstPublicationNames, [
-    '@stynx-nyx/eslint-config',
-    '@stynx-nyx/migration-linter',
-    '@stynx-nyx/tsconfig',
-  ]);
-  assert.deepEqual(registryVersionPolicyConstants.approvedFirstPublications, firstPublicationNames);
+  assert.equal(publishedPackageNames.length, 47);
+  assert.equal(rcHistoryPackageNames.length, 44);
+  assert.deepEqual(rcLessPackageNames, toolPackageNames);
+  assert.deepEqual(registryVersionPolicyConstants.packagesWithoutRcHistory, toolPackageNames);
+  assert.deepEqual(registryVersionPolicyConstants.approvedFirstPublications, []);
   assert.deepEqual([...packageRoster.publishable_packages].sort(), packageNames);
-  assert.deepEqual([...packageRoster.existing_private_packages].sort(), publishedPackageNames);
+  assert.deepEqual(packageRoster.existing_private_packages, packageNames);
   assert.deepEqual(mutationFailures, []);
   assert.equal(mutationNames.length, 38);
   assert.deepEqual([...packageRoster.mutation_packages].sort(), mutationNames);
-  assert.deepEqual([...packageRoster.approved_first_publications].sort(), firstPublicationNames);
+  assert.deepEqual(packageRoster.approved_first_publications, []);
+  assert.equal(packageRoster.policy_version, '1.2.0');
   assert.equal(packageRoster.counts.publishable, 47);
   assert.equal(packageRoster.counts.mutation, 38);
-  assert.equal(packageRoster.counts.existing_private, 44);
-  assert.equal(packageRoster.counts.approved_first_publications, 3);
+  assert.equal(packageRoster.counts.existing_private, 47);
+  assert.equal(packageRoster.counts.approved_first_publications, 0);
 });
 
 // This observes the existing read-only validators. It does not version manifests,
@@ -2773,10 +271,10 @@ function assertCampaignVersionStage(root) {
   const publishablePackages = collectPublicPackages(root);
   const config = JSON.parse(readFileSync(join(root, '.changeset/config.json'), 'utf8'));
   const roster = JSON.parse(
-    readFileSync(join(root, 'law/policy/stynx-package-roster.json'), 'utf8'),
+    readFileSync(join(root, 'tools/repo-config/release/stynx-package-roster.json'), 'utf8'),
   );
   const anomaly = JSON.parse(
-    readFileSync(join(root, 'law/policy/registry-version-anomalies.json'), 'utf8'),
+    readFileSync(join(root, 'tools/repo-config/release/registry-version-anomalies.json'), 'utf8'),
   );
 
   // These four original policy identities and the actual cardinality apply in
@@ -2883,8 +381,8 @@ function assertCampaignVersionStage(root) {
       'the feature candidate requires a nonempty stable changeset plan',
     );
     assert.equal(plan.current, preflightLatest);
-    // ADR-RELEASE-0006: SM-21 is a major (ESM is breaking).
-    assert.equal(plan.bump, 'major');
+    // ADR-PROGRAM-0001 (D6): 3.1.0 is a minor over published 3.0.0.
+    assert.equal(plan.bump, 'minor');
     assert.equal(plan.expected, candidate);
     assert.equal(anomaly.next_unified_version, plan.expected);
     assert.equal(anomaly.anomalies[0].allowed_candidate, plan.expected);
@@ -2921,10 +419,10 @@ function observeDevelopmentWorkspace(root) {
   const publishablePackages = collectPublicPackages(root);
   const config = JSON.parse(readFileSync(join(root, '.changeset/config.json'), 'utf8'));
   const roster = JSON.parse(
-    readFileSync(join(root, 'law/policy/stynx-package-roster.json'), 'utf8'),
+    readFileSync(join(root, 'tools/repo-config/release/stynx-package-roster.json'), 'utf8'),
   );
   const anomaly = JSON.parse(
-    readFileSync(join(root, 'law/policy/registry-version-anomalies.json'), 'utf8'),
+    readFileSync(join(root, 'tools/repo-config/release/registry-version-anomalies.json'), 'utf8'),
   );
 
   // Retain the live policy identities and actual census without assigning a
@@ -3014,8 +512,8 @@ function observationInputBytes(root) {
   const paths = [
     'package.json',
     '.changeset/config.json',
-    'law/policy/stynx-package-roster.json',
-    'law/policy/registry-version-anomalies.json',
+    'tools/repo-config/release/stynx-package-roster.json',
+    'tools/repo-config/release/registry-version-anomalies.json',
     'tools/create-stynx-app/template/package.json',
     ...collectPublicPackages(root).map(({ manifestPath }) => relative(root, manifestPath)),
     ...readPendingChangesets(root).map(({ file }) => file),
@@ -3118,8 +616,8 @@ function createRegistryRefusalFixture() {
     'package.json',
     '.changeset/config.json',
     'tools/create-stynx-app/template/package.json',
-    'law/policy/stynx-package-roster.json',
-    'law/policy/registry-version-anomalies.json',
+    'tools/repo-config/release/stynx-package-roster.json',
+    'tools/repo-config/release/registry-version-anomalies.json',
     'scripts/verify-release-policy.mjs',
     'scripts/lib/release-version-policy.mjs',
     'scripts/lib/registry-version-policy.mjs',
@@ -3255,8 +753,8 @@ function createCampaignStageFixture({ version = preflightLatest, pending = true 
   writeJson(join(root, 'package.json'), { name: 'stynx-workspace', private: true, version });
   const names = [...packageRoster.publishable_packages].sort();
   writeJson(join(root, '.changeset/config.json'), { fixed: [names], ignore: [] });
-  writeJson(join(root, 'law/policy/stynx-package-roster.json'), packageRoster);
-  writeJson(join(root, 'law/policy/registry-version-anomalies.json'), anomalyPolicy);
+  writeJson(join(root, 'tools/repo-config/release/stynx-package-roster.json'), packageRoster);
+  writeJson(join(root, 'tools/repo-config/release/registry-version-anomalies.json'), anomalyPolicy);
   const manifestPaths = names.map((name, index) => {
     const path = join(root, 'packages', name.split('/')[1], 'package.json');
     writeJson(path, { name, version, dependencies: index ? { [names[0]]: `^${version}` } : {} });
@@ -3268,7 +766,7 @@ function createCampaignStageFixture({ version = preflightLatest, pending = true 
   });
   const changesetPath = join(root, '.changeset/feature.md');
   if (pending)
-    writeFileSync(changesetPath, `---\n'${names[0]}': major\n---\n\nActual fixture feature.\n`);
+    writeFileSync(changesetPath, `---\n'${names[0]}': minor\n---\n\nActual fixture feature.\n`);
   return { root, names, manifestPaths, changesetPath };
 }
 
@@ -3289,12 +787,12 @@ test('campaign version stages observe the actual preversion patch plan and consu
       assert.deepEqual(observation.names, fixture.names);
       assert.equal(observation.packageCount, 47);
       assert.equal(observation.plan.expected, currentCandidate);
-      assert.equal(observation.plan.bump, options.version ? null : 'major');
+      assert.equal(observation.plan.bump, options.version ? null : 'minor');
       assert.equal(observation.changesets.length, options.version ? 0 : 1);
       if (!options.version) {
         assert.equal(observation.changesets[0].file, '.changeset/feature.md');
         assert.deepEqual(observation.changesets[0].releases, [
-          { name: fixture.names[0], type: 'major' },
+          { name: fixture.names[0], type: 'minor' },
         ]);
         assert.equal(
           observation.changesets[0].sha256,
@@ -3331,7 +829,7 @@ test('campaign version stages retain the actual Changesets empty acknowledgement
     if (emittedPath !== acknowledgementPath) rmSync(emittedPath);
     const observation = assertCampaignVersionStage(fixture.root);
     assert.equal(observation.stage, 'PREVERSION');
-    assert.equal(observation.plan.bump, 'major');
+    assert.equal(observation.plan.bump, 'minor');
     assert.equal(observation.plan.expected, currentCandidate);
     assert.equal(observation.packageCount, 47);
     assert.equal(observation.changesets.length, 2);
@@ -3342,7 +840,7 @@ test('campaign version stages retain the actual Changesets empty acknowledgement
     assert.equal(acknowledgement.summary, '');
     assert.equal(acknowledgement.sha256, createHash('sha256').update(actualBytes).digest('hex'));
     assert.deepEqual(observation.plan.changesets, [
-      { file: '.changeset/feature.md', types: ['major'] },
+      { file: '.changeset/feature.md', types: ['minor'] },
       { file: '.changeset/smart-friends-grab.md', types: [] },
     ]);
   } finally {
@@ -3444,28 +942,28 @@ const campaignStageRefusals = [
   [
     'missing governed roster member',
     (f) =>
-      mutateStageJson(join(f.root, 'law/policy/stynx-package-roster.json'), (v) => {
+      mutateStageJson(join(f.root, 'tools/repo-config/release/stynx-package-roster.json'), (v) => {
         v.publishable_packages.pop();
       }),
   ],
   [
     'extra governed roster member',
     (f) =>
-      mutateStageJson(join(f.root, 'law/policy/stynx-package-roster.json'), (v) => {
+      mutateStageJson(join(f.root, 'tools/repo-config/release/stynx-package-roster.json'), (v) => {
         v.publishable_packages.push('@stynx-nyx/extra');
       }),
   ],
   [
     'duplicate governed roster member',
     (f) =>
-      mutateStageJson(join(f.root, 'law/policy/stynx-package-roster.json'), (v) => {
+      mutateStageJson(join(f.root, 'tools/repo-config/release/stynx-package-roster.json'), (v) => {
         v.publishable_packages[0] = v.publishable_packages[1];
       }),
   ],
   [
     'wrong governed cardinality',
     (f) =>
-      mutateStageJson(join(f.root, 'law/policy/stynx-package-roster.json'), (v) => {
+      mutateStageJson(join(f.root, 'tools/repo-config/release/stynx-package-roster.json'), (v) => {
         v.counts.publishable = 43;
       }),
   ],
@@ -3491,23 +989,29 @@ const campaignStageRefusals = [
       }),
   ],
   ['no effective bump', (f) => writeFileSync(f.changesetPath, '---\n\n---\n\nEmpty release.\n')],
-  ['minor plan', (f) => writeFileSync(f.changesetPath, `---\n'${f.names[0]}': minor\n---\n`)],
+  ['major plan', (f) => writeFileSync(f.changesetPath, `---\n'${f.names[0]}': major\n---\n`)],
   ['patch plan', (f) => writeFileSync(f.changesetPath, `---\n'${f.names[0]}': patch\n---\n`)],
   ['present prestate', (f) => writeRcPreState(f, { initialVersion: preflightLatest })],
   ['malformed prestate', (f) => writeFileSync(join(f.root, '.changeset/pre.json'), '{')],
   [
     'disagreeing anomaly target',
     (f) =>
-      mutateStageJson(join(f.root, 'law/policy/registry-version-anomalies.json'), (v) => {
-        v.next_unified_version = '1.6.3';
-      }),
+      mutateStageJson(
+        join(f.root, 'tools/repo-config/release/registry-version-anomalies.json'),
+        (v) => {
+          v.next_unified_version = '1.6.3';
+        },
+      ),
   ],
   [
     'disagreeing allowed candidate',
     (f) =>
-      mutateStageJson(join(f.root, 'law/policy/registry-version-anomalies.json'), (v) => {
-        v.anomalies[0].allowed_candidate = '1.6.3';
-      }),
+      mutateStageJson(
+        join(f.root, 'tools/repo-config/release/registry-version-anomalies.json'),
+        (v) => {
+          v.anomalies[0].allowed_candidate = '1.6.3';
+        },
+      ),
   ],
   [
     'stale internal range',
@@ -3540,7 +1044,7 @@ for (const [label, mutate] of campaignStageRefusals) {
 // observer. Only campaign-purpose requirements differ: development may have no
 // changeset, or a valid patch/minor plan, without becoming a final candidate.
 for (const [label, mutate] of campaignStageRefusals.filter(
-  ([label]) => !['missing changesets', 'minor plan', 'patch plan'].includes(label),
+  ([label]) => !['missing changesets', 'major plan', 'patch plan'].includes(label),
 )) {
   test(`development observation refuses ${label}`, () => {
     const fixture = createCampaignStageFixture({ version: currentCandidate });
@@ -3656,10 +1160,14 @@ test('complete discovered mutation roster resolves the governed break=90 floor',
   }
 });
 
-test('complete authenticated registry and inventory census returns 47/44/3', () => {
+test('complete authenticated registry and inventory census returns 47/47/0', () => {
   const census = validRegistryCensus();
-  for (const name of firstPublicationNames) assert.equal(census.get(name).status, 404);
-  for (const name of publishedPackageNames) {
+  for (const name of rcLessPackageNames) {
+    assert.equal(census.get(name).status, 200);
+    assert.deepEqual(Object.keys(census.get(name).metadata.versions), [preflightLatest]);
+    assert.deepEqual(census.get(name).metadata['dist-tags'], { latest: preflightLatest });
+  }
+  for (const name of rcHistoryPackageNames) {
     assert.ok(
       Object.hasOwn(census.get(name).metadata.versions, previousCandidate),
       `${name} must retain RC2`,
@@ -3672,16 +1180,16 @@ test('complete authenticated registry and inventory census returns 47/44/3', () 
   }
   assert.deepEqual(validate(), {
     anomalyMatches: 1,
-    absentPackageCount: 3,
+    absentPackageCount: 0,
     packageCount: 47,
-    publishedPackageCount: 44,
+    publishedPackageCount: 47,
   });
 });
 
 test('legitimate 1.1.0 history and the exact angular-profile 2.0.0 anomaly are accepted', () => {
   const result = validate();
   assert.equal(result.anomalyMatches, 1);
-  assert.equal(result.publishedPackageCount, 44);
+  assert.equal(result.publishedPackageCount, 47);
 });
 
 test('unadjudicated, missing, broadened, altered, or unmatched anomaly policy fails closed', () => {
@@ -3740,6 +1248,13 @@ test('first-publication exceptions reject extra, reopened, renamed, and wrong-ca
     },
     (policy) => {
       policy.candidate.version = '1.1.2';
+    },
+    // The 3.0.0 first publications may not be reintroduced as approved absences.
+    (policy) => {
+      policy.approved_first_publications = [...toolPackageNames];
+    },
+    (policy) => {
+      policy.approved_first_publications = ['@stynx-nyx/tsconfig'];
     },
   ];
   for (const mutate of mutations) {
@@ -3876,12 +1391,12 @@ test('authenticated census rejects malformed metadata and unsupported HTTP statu
 test('Architect anomaly policy is required at its exact approved digest', () => {
   // The next unified candidate must be explicitly bound in the Architect
   // policy; 1.2.0 remains historical rebaseline data.
-  assert.equal(currentCandidate, '3.0.0');
+  assert.equal(currentCandidate, '3.1.0');
   assert.equal(anomalyPolicy.next_unified_version, currentCandidate);
   assert.equal(anomalyPolicy.owner_decision.date, '2026-10-10');
   const historicalPolicy = spawnSync(
     'git',
-    ['show', '546c7ec8:law/policy/registry-version-anomalies.json'],
+    ['show', 'v1.6.1:law/policy/registry-version-anomalies.json'],
     { cwd: repoRoot, encoding: 'utf8' },
   );
   assert.equal(historicalPolicy.status, 0, historicalPolicy.stderr);
@@ -3916,20 +1431,31 @@ test('Architect anomaly policy is required at its exact approved digest', () => 
     );
   }
   const prospective = anomalyPolicy.prospective_owner_decision;
-  assert.equal(prospective.date, '2026-10-22');
-  assert.equal(prospective.repository_baseline, '4ef181c09cf0a6335f4cfc84c00e30162eaa6546');
+  assert.equal(prospective.date, '2026-12-15');
+  assert.equal(prospective.repository_baseline, 'b6283c6ebfbcfdb4792bc6b17a9c82bc5054479a');
   assert.equal(prospective.next_unified_version, currentCandidate);
   assert.equal(prospective.preflight_latest_version, preflightLatest);
   assert.equal(prospective.preserved_rc_version, previousCandidate);
-  assert.deepEqual(prospective.approved_first_publications, firstPublicationNames);
+  // The three tool packages were first published at 3.0.0; none is approved now.
+  assert.deepEqual(prospective.approved_first_publications, []);
   assert.deepEqual(prospective.supersedes, {
-    next_unified_version: '1.6.2',
-    preflight_latest_version: '1.6.1',
-    canonical_line: '1.x',
+    next_unified_version: '3.0.0',
+    preflight_latest_version: '1.6.2',
   });
   assert.equal(anomalyPolicy.canonical_line, '3.x');
-  assert.equal(prospective.scope_adr, 'ADR-RELEASE-0006');
-  assert.equal(prospective.scope_policy, 'law/policy/release-scope-3.0.0.json');
+  assert.equal(prospective.scope_adr, 'ADR-PROGRAM-0001');
+  assert.equal(prospective.scope_policy, undefined);
+  const released300Policy = spawnSync(
+    'git',
+    ['show', 'v3.0.0:law/policy/registry-version-anomalies.json'],
+    { cwd: repoRoot, encoding: 'utf8' },
+  );
+  assert.equal(released300Policy.status, 0, released300Policy.stderr);
+  const prior300 = anomalyPolicy.prior_prospective_owner_decision_3_0_0;
+  assert.deepEqual(prior300, JSON.parse(released300Policy.stdout).prospective_owner_decision);
+  assert.equal(prior300.next_unified_version, '3.0.0');
+  assert.equal(prior300.scope_adr, 'ADR-RELEASE-0006');
+  assert.deepEqual(prior300.approved_first_publications, toolPackageNames);
   const released162Policy = spawnSync(
     'git',
     ['show', 'v1.6.2:law/policy/registry-version-anomalies.json'],
@@ -3951,7 +1477,7 @@ test('Architect anomaly policy is required at its exact approved digest', () => 
     JSON.parse(publishedPolicy.stdout).prospective_owner_decision,
   );
   for (const phrase of [
-    '44',
+    '47',
     previousCandidate,
     currentCandidate,
     'exact-main-SHA',
@@ -4006,7 +1532,7 @@ test('Architect anomaly policy is required at its exact approved digest', () => 
   const unchangedAnomaly = structuredClone(anomalyPolicy.anomalies[0]);
   unchangedAnomaly.allowed_candidate = recordedRc2Anomaly.allowed_candidate;
   unchangedAnomaly.closure_condition = recordedRc2Anomaly.closure_condition;
-  // ADR-RELEASE-0006: below 3.0.0 the anomaly is a census observation, not an exception.
+  // ADR-RELEASE-0006: below the 3.x line the anomaly is a census observation, not an exception.
   assert.deepEqual(anomalyPolicy.anomalies[0].allowed_effects, ['noncanonical-history-census']);
   unchangedAnomaly.allowed_effects = recordedRc2Anomaly.allowed_effects;
   assert.deepEqual(unchangedAnomaly, recordedRc2Anomaly);
@@ -4025,7 +1551,13 @@ test('Architect anomaly policy is required at its exact approved digest', () => 
       () => loadRegistryAnomalyPolicy(root, currentCandidate),
       'REGISTRY_ANOMALY_POLICY_MISSING',
     );
-    const policyPath = join(root, 'law', 'policy', 'registry-version-anomalies.json');
+    const policyPath = join(
+      root,
+      'tools',
+      'repo-config',
+      'release',
+      'registry-version-anomalies.json',
+    );
     mkdirSync(dirname(policyPath), { recursive: true });
     writeFileSync(policyPath, '{}\n');
     assertPolicyError(
@@ -4637,7 +2169,7 @@ test('scenario=all hardening reaches every k6 scenario with authenticated fail-c
 });
 
 test('hardening preserves the accepted ADR presign gate and upload scenario thresholds', () => {
-  const decision = repositorySource('law/adr/2026-09-12-k6-baseline-comparison.md');
+  const decision = repositorySource('docs/adr/2026-09-12-k6-baseline-comparison.md');
   const acceptedGate = decision.match(
     /3\. \*\*The scenarios' own thresholds remain the hard line\.\*\* `p\(99\)<(\d+)`/u,
   );
@@ -4679,7 +2211,7 @@ test('live branch and release-tag protection drift are both fail-closed', () => 
   }
 });
 
-test('publication uses an ordered 44-package plan, durable per-package receipts, and stop-first recovery', () => {
+test('publication uses an ordered 47-package plan, durable per-package receipts, and stop-first recovery', () => {
   const workflow = repositorySource('.github/workflows/release.yml');
   for (const marker of [
     'publication-plan',
@@ -4694,7 +2226,7 @@ test('publication uses an ordered 44-package plan, durable per-package receipts,
     assert.match(workflow, new RegExp(marker, 'u'));
   }
   assert.match(workflow, /candidate_sha.*40-character/su);
-  assert.match(workflow, /44/u);
+  assert.match(workflow, /47-package/u);
   // The monotonicity step reads the candidate from the policy constant; the
   // workflow carries no per-release version literal.
   assert.match(workflow, /--registry-monotonicity --candidate-from-policy/u);
@@ -4729,6 +2261,8 @@ test('final registry monotonicity accepts prerelease history and only its singul
     '1.5.7',
     '1.6.0',
     '1.6.1',
+    '3.0.0',
+    '3.0.1',
   ]) {
     const history = validRegistryCensus();
     history.set(
@@ -4737,9 +2271,9 @@ test('final registry monotonicity accepts prerelease history and only its singul
     );
     assert.deepEqual(validate({ registryStatesByPackage: history }), {
       anomalyMatches: 1,
-      absentPackageCount: 3,
+      absentPackageCount: 0,
       packageCount: 47,
-      publishedPackageCount: 44,
+      publishedPackageCount: 47,
     });
   }
 
@@ -4747,7 +2281,8 @@ test('final registry monotonicity accepts prerelease history and only its singul
     [currentCandidate, 'REGISTRY_CANDIDATE_EXISTS'],
     ['1.5.0-rc.4', null],
     ['1.6.3', null],
-    ['3.0.1', 'REGISTRY_CANONICAL_LINE_NOT_MONOTONIC'],
+    ['3.1.1', 'REGISTRY_CANONICAL_LINE_NOT_MONOTONIC'],
+    ['3.2.0', 'REGISTRY_CANONICAL_LINE_NOT_MONOTONIC'],
     ['2.0.0', 'REGISTRY_UNADJUDICATED_VERSION'],
     ['2.1.0', 'REGISTRY_UNADJUDICATED_VERSION'],
     ['4.0.0', 'REGISTRY_UNADJUDICATED_VERSION'],
@@ -4771,6 +2306,7 @@ test('final registry monotonicity accepts prerelease history and only its singul
     '1.6.0',
     '1.6.1',
     '1.6.2',
+    '3.0.0',
   ]) {
     assertPolicyError(
       () => loadRegistryAnomalyPolicy(repoRoot, candidate),
@@ -4790,6 +2326,48 @@ test('final registry census requires RC2 in every published package after versio
     () => validate({ registryStatesByPackage: missingPrevious }),
     'REGISTRY_PREVIOUS_CANDIDATE_MISSING',
   );
+  // Every one of the 44 rc-history packages still requires RC2, without a campaign policy too.
+  for (const name of rcHistoryPackageNames) {
+    const missing = validRegistryCensus();
+    const state = publishedRegistryState(name, [preflightLatest]);
+    if (name === '@stynx-nyx/angular-profile')
+      state.metadata.versions['2.0.0'] = { name, version: '2.0.0' };
+    missing.set(name, state);
+    assertPolicyError(
+      () => validate({ registryStatesByPackage: missing }),
+      'REGISTRY_PREVIOUS_CANDIDATE_MISSING',
+    );
+    assertPolicyError(
+      () => validate({ registryStatesByPackage: missing, campaignPolicy: undefined }),
+      'REGISTRY_PREVIOUS_CANDIDATE_MISSING',
+    );
+  }
+  // The three packages without rc history must instead hold the 3.0.0 baseline.
+  for (const name of rcLessPackageNames) {
+    for (const versions of [['1.0.0'], [previousCandidate], ['3.0.0-rc.1']]) {
+      const missingBaseline = validRegistryCensus();
+      missingBaseline.set(name, rcLessRegistryState(name, versions));
+      assertPolicyError(
+        () => validate({ registryStatesByPackage: missingBaseline }),
+        'REGISTRY_PREFLIGHT_LATEST_MISSING',
+      );
+    }
+    const absent = validRegistryCensus();
+    absent.set(name, absentRegistryState());
+    assertPolicyError(
+      () => validate({ registryStatesByPackage: absent }),
+      'REGISTRY_UNAPPROVED_ABSENCE',
+    );
+    const withRcHistory = validRegistryCensus();
+    withRcHistory.set(name, publishedRegistryState(name, [previousCandidate]));
+    assert.doesNotThrow(() => validate({ registryStatesByPackage: withRcHistory }));
+    const nextCandidate = validRegistryCensus();
+    nextCandidate.set(name, rcLessRegistryState(name, [preflightLatest, currentCandidate]));
+    assertPolicyError(
+      () => validate({ registryStatesByPackage: nextCandidate }),
+      'REGISTRY_CANDIDATE_EXISTS',
+    );
+  }
   const candidateAlreadyExists = validRegistryCensus();
   candidateAlreadyExists.set(
     '@stynx-nyx/sessions',
@@ -4908,7 +2486,15 @@ test('RC2 publication uses only pure dist-tag helpers and preserves latest durin
 test('final preflight requires the RC2 tag and stable latest on every package', async () => {
   const { validatePreflightDistTags } = await import('../../scripts/lib/publication-dist-tag.mjs');
   const publisher = repositorySource('scripts/publish-release-plan.mjs');
-  assert.match(publisher, /preflightRc:\s*registryVersionPolicyConstants\.previousCandidate/u);
+  assert.match(
+    publisher,
+    /preflightRc: withoutRcHistory \? undefined : registryVersionPolicyConstants\.previousCandidate/u,
+  );
+  assert.match(
+    publisher,
+    /withoutRcHistory && Object\.hasOwn\(tags\.value \?\? \{\}, 'rc'\)\) \{\n\s*fail\(\s*'PUBLICATION_DIST_TAG_DRIFT'/u,
+  );
+  assert.match(publisher, /new Set\(registryVersionPolicyConstants\.packagesWithoutRcHistory\)/u);
   const helperSource = repositorySource('scripts/lib/publication-dist-tag.mjs');
   assert.match(
     helperSource,
@@ -4916,7 +2502,7 @@ test('final preflight requires the RC2 tag and stable latest on every package', 
   );
   const preflightLatest = registryVersionPolicyConstants.preflightLatestVersion;
   const preflightRc = previousCandidate;
-  assert.equal(preflightLatest, '1.6.2');
+  assert.equal(preflightLatest, '3.0.0');
   assert.deepEqual(
     validatePreflightDistTags({
       preflightLatest,
@@ -4974,6 +2560,18 @@ test('final preflight requires the RC2 tag and stable latest on every package', 
     { latest: preflightLatest },
     'historical helper calls may omit preflightRc',
   );
+  // Packages without rc history are checked with preflightRc undefined: latest stays strict.
+  for (const latest of ['2.0.0', currentCandidate, previousCandidate]) {
+    assert.throws(
+      () =>
+        validatePreflightDistTags({
+          preflightLatest,
+          preflightRc: undefined,
+          distTags: { latest },
+        }),
+      (error) => error?.code === 'PUBLICATION_DIST_TAG_DRIFT',
+    );
+  }
 });
 
 // ADR-RELEASE-0006: a first publication starts with no dist-tags and gains only latest.
@@ -5047,8 +2645,7 @@ test('final stable publication roster, rc2 visibility, bounded rereads, and stab
   const publication = await import('../../scripts/lib/publication-dist-tag.mjs');
   const { discoverPublishablePackages } =
     await import('../../scripts/lib/publishable-packages.mjs');
-  const { parseStableVersionTag } =
-    await import('../../scripts/resolve-release-forbidden-range.mjs');
+  const { parseStableVersionTag } = await import('../../scripts/lib/publication-dist-tag.mjs');
   const candidate = currentCandidate;
   const packages = discoverPublishablePackages(repoRoot).map((entry) => ({
     ...entry,
@@ -5093,7 +2690,7 @@ test('final stable publication roster, rc2 visibility, bounded rereads, and stab
       (error) => error?.code === code,
     );
   }
-  assert.deepEqual(parseStableVersionTag(`v${candidate}`), [3n, 0n, 0n]);
+  assert.deepEqual(parseStableVersionTag(`v${candidate}`), [3n, 1n, 0n]);
   assert.throws(
     () => parseStableVersionTag(`v${previousCandidate}`),
     /malformed stable release tag/u,
@@ -5596,11 +3193,7 @@ test('RC1 rewrite changes only the generated rc section and preserves exact rc.1
 
 test('the release unit is versioned by the fixed-group script and previews without writing', () => {
   const rootManifest = JSON.parse(readFileSync(join(repoRoot, 'package.json'), 'utf8'));
-  assert.equal(
-    rootManifest.scripts['version-packages'],
-    releaseContextConstants.versionPackagesCommand,
-  );
-  assert.equal(releaseContextConstants.versionPackagesCommand, 'node scripts/version-packages.mjs');
+  assert.equal(rootManifest.scripts['version-packages'], 'node scripts/version-packages.mjs');
   assert.equal(
     rootManifest.scripts['release:preview'],
     'node scripts/version-packages.mjs --preview',

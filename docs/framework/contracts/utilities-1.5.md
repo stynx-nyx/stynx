@@ -1,6 +1,6 @@
 # STYNX 1.5.0 — webhook, calendário e idempotência Angular (CTG-0007)
 
-**Autoridade:** Architect. **Fonte:** DETRAN C-0002 §6.7–6.9, OD-S15-01; STYNX R-0002. Todos os cinco requisitos abaixo são MUST para a release. Este contrato descreve a API a implementar, não um símbolo já publicado.
+**Fonte:** DETRAN C-0002 §6.7–6.9, OD-S15-01; STYNX R-0002. Todos os cinco requisitos abaixo são MUST para a release. Este contrato descreve a API a implementar, não um símbolo já publicado.
 
 ## Fronteiras confirmadas
 
@@ -43,4 +43,4 @@ Na variante com hash, `body` deve existir e ser objeto JSON plano ou array de va
 
 ## Provas e release
 
-Inspector cria sensores negativos antes de Engineer: HMAC inválido/missing, janela nos dois limites, replay concorrente real com store atômico, falha do store, corpo bruto, E2E Nest; relógio falso, feriado provido por dois tenants, fuso/DST em ambos sentidos, feriado ausente; HttpTestingController para opt-in, cabeçalho existente, GET/SSE, retry, canônicos e vetor compartilhado com CTG-0005. Engineer implementa sem editar sensores. Mudança de API pública requer rebind Architect de `docs/framework/contracts/public-api-baselines.json`; mudança de testes requer `pnpm check:trace --print` e rebind Architect de `law/trace.json`. Engineer inclui changeset do grupo fixo e informação de uso nos READMEs de pacote F2; Architect edita notas de migração e contratos `docs/`; o maestro coordena `pnpm package-readmes:write`. `pnpm ci:stynx`, `pnpm ci:reference-apps` e delivery-review Opus PASS precedem PR/merge. Sem DDL neste CTG; DDL posterior para um replay store SQL exige migração, seeds, RLS negativo e `pnpm test:int` no próprio CTG.
+Inspector cria sensores negativos antes de Engineer: HMAC inválido/missing, janela nos dois limites, replay concorrente real com store atômico, falha do store, corpo bruto, E2E Nest; relógio falso, feriado provido por dois tenants, fuso/DST em ambos sentidos, feriado ausente; HttpTestingController para opt-in, cabeçalho existente, GET/SSE, retry, canônicos e vetor compartilhado com CTG-0005. Engineer implementa sem editar sensores. Mudança de API pública requer rebind de `docs/framework/contracts/public-api-baselines.json` (`pnpm api:baselines:write`). Engineer inclui changeset do grupo fixo e informação de uso nos READMEs de pacote F2; Architect edita notas de migração e contratos `docs/`; o maestro coordena `pnpm package-readmes:write`. `pnpm ci:stynx`, `pnpm ci:reference-apps` e delivery-review Opus PASS precedem PR/merge. Sem DDL neste CTG; DDL posterior para um replay store SQL exige migração, seeds, RLS negativo e `pnpm test:int` no próprio CTG.

@@ -28,22 +28,34 @@ function isRecord(value) {
 }
 
 function checkedDistTags(value) {
-  if (!isRecord(value) || Object.keys(value).length === 0 ||
-    Object.entries(value).some(([tag, version]) => !tag || typeof version !== 'string' || !version)) {
+  if (
+    !isRecord(value) ||
+    Object.keys(value).length === 0 ||
+    Object.entries(value).some(([tag, version]) => !tag || typeof version !== 'string' || !version)
+  ) {
     fail('PUBLICATION_DIST_TAG_UNKNOWN', 'registry dist-tags are absent or malformed');
   }
   return value;
 }
 
 export function validatePublicationRoster(packages, version) {
-  if (!Array.isArray(packages) || packages.length !== publicationPlanConstants.packageCount ||
+  if (
+    !Array.isArray(packages) ||
+    packages.length !== publicationPlanConstants.packageCount ||
     packages[0]?.name !== publicationPlanConstants.canaryPackage ||
-    new Set(packages.map((entry) => entry?.name)).size !== packages.length) {
-    fail('PUBLICATION_ROSTER_DRIFT', 'publication roster is incomplete, duplicated, or does not start with the angular canary');
+    new Set(packages.map((entry) => entry?.name)).size !== packages.length
+  ) {
+    fail(
+      'PUBLICATION_ROSTER_DRIFT',
+      'publication roster is incomplete, duplicated, or does not start with the angular canary',
+    );
   }
   for (const entry of packages) {
     if (entry?.manifest?.version !== version) {
-      fail('PUBLICATION_VERSION_DRIFT', `${entry?.name ?? 'unknown package'}: expected exact ${version}`);
+      fail(
+        'PUBLICATION_VERSION_DRIFT',
+        `${entry?.name ?? 'unknown package'}: expected exact ${version}`,
+      );
     }
   }
 }
@@ -51,18 +63,35 @@ export function validatePublicationRoster(packages, version) {
 export function selectPublicationDistTag({ version, preState }) {
   if (rcVersion.test(version)) {
     if (!isRecord(preState) || preState.mode !== 'pre' || preState.tag !== 'rc') {
-      fail('PUBLICATION_DIST_TAG_INVALID', 'an RC candidate requires committed pre mode with the rc tag');
+      fail(
+        'PUBLICATION_DIST_TAG_INVALID',
+        'an RC candidate requires committed pre mode with the rc tag',
+      );
     }
     return 'rc';
   }
   if (stableVersion.test(version) && (preState === null || preState === undefined)) return 'latest';
-  fail('PUBLICATION_DIST_TAG_INVALID', 'version and Changesets pre state do not select an approved dist-tag');
+  fail(
+    'PUBLICATION_DIST_TAG_INVALID',
+    'version and Changesets pre state do not select an approved dist-tag',
+  );
 }
 
 export function buildNpmPublishArgs({ tarball, registry, tag, version }) {
-  if (typeof tarball !== 'string' || !tarball || typeof registry !== 'string' || !registry ||
-    !((rcVersion.test(version) && tag === 'rc') || (stableVersion.test(version) && tag === 'latest'))) {
-    fail('PUBLICATION_DIST_TAG_INVALID', 'npm publish arguments do not match the candidate dist-tag');
+  if (
+    typeof tarball !== 'string' ||
+    !tarball ||
+    typeof registry !== 'string' ||
+    !registry ||
+    !(
+      (rcVersion.test(version) && tag === 'rc') ||
+      (stableVersion.test(version) && tag === 'latest')
+    )
+  ) {
+    fail(
+      'PUBLICATION_DIST_TAG_INVALID',
+      'npm publish arguments do not match the candidate dist-tag',
+    );
   }
   return ['publish', tarball, '--registry', registry, '--tag', tag, '--access', 'restricted'];
 }
@@ -80,7 +109,10 @@ export function validatePreflightDistTags({ preflightLatest, preflightRc, distTa
       fail('PUBLICATION_DIST_TAG_UNKNOWN', 'registry rc dist-tag is absent');
     }
     if (snapshot.rc !== preflightRc) {
-      fail('PUBLICATION_DIST_TAG_DRIFT', 'registry rc dist-tag differs from the previous candidate');
+      fail(
+        'PUBLICATION_DIST_TAG_DRIFT',
+        'registry rc dist-tag differs from the previous candidate',
+      );
     }
   }
   return { ...snapshot };
@@ -98,7 +130,11 @@ export function verifyPostPublishDistTags({
     ? checkedFirstPublicationPreflight(preflightDistTags)
     : validatePreflightDistTags({ preflightLatest, distTags: preflightDistTags });
   const after = checkedDistTags(distTags);
-  const mutableTag = rcVersion.test(candidate) ? 'rc' : stableVersion.test(candidate) ? 'latest' : null;
+  const mutableTag = rcVersion.test(candidate)
+    ? 'rc'
+    : stableVersion.test(candidate)
+      ? 'latest'
+      : null;
   if (!mutableTag) fail('PUBLICATION_DIST_TAG_INVALID', 'candidate version is unsupported');
   for (const [tag, value] of Object.entries(before)) {
     if (tag !== mutableTag && after[tag] !== value) {
@@ -107,39 +143,67 @@ export function verifyPostPublishDistTags({
   }
   for (const tag of Object.keys(after)) {
     if (tag !== mutableTag && !Object.hasOwn(before, tag)) {
-      fail('PUBLICATION_DIST_TAG_DRIFT', `unexpected registry dist-tag ${tag} appeared during publication`);
+      fail(
+        'PUBLICATION_DIST_TAG_DRIFT',
+        `unexpected registry dist-tag ${tag} appeared during publication`,
+      );
     }
   }
   if (after[mutableTag] !== candidate) {
     if (after[mutableTag] !== undefined && after[mutableTag] !== before[mutableTag]) {
-      fail('PUBLICATION_DIST_TAG_DRIFT', `registry dist-tag ${mutableTag} points to an unexpected version`);
+      fail(
+        'PUBLICATION_DIST_TAG_DRIFT',
+        `registry dist-tag ${mutableTag} points to an unexpected version`,
+      );
     }
-    fail('PUBLICATION_DIST_TAG_UNKNOWN', `the candidate is not yet visible under the ${mutableTag} dist-tag`);
+    fail(
+      'PUBLICATION_DIST_TAG_UNKNOWN',
+      `the candidate is not yet visible under the ${mutableTag} dist-tag`,
+    );
   }
 }
 
 function checkedFirstPublicationPreflight(value) {
   if (!isRecord(value) || Object.keys(value).length !== 0) {
-    fail('PUBLICATION_DIST_TAG_DRIFT', 'an approved first publication had registry dist-tags before publication');
+    fail(
+      'PUBLICATION_DIST_TAG_DRIFT',
+      'an approved first publication had registry dist-tags before publication',
+    );
   }
   return value;
 }
 
 export function assertNoPendingPreChangesets({ preState, changesetIds }) {
-  if (!Array.isArray(changesetIds) ||
-    changesetIds.some((id) => typeof id !== 'string' || !id || id.includes('/') || id.includes('..')) ||
-    new Set(changesetIds).size !== changesetIds.length) {
+  if (
+    !Array.isArray(changesetIds) ||
+    changesetIds.some(
+      (id) => typeof id !== 'string' || !id || id.includes('/') || id.includes('..'),
+    ) ||
+    new Set(changesetIds).size !== changesetIds.length
+  ) {
     fail('PUBLICATION_DIST_TAG_INVALID', 'changeset IDs are malformed');
   }
   if (preState === null || preState === undefined) {
-    if (changesetIds.length > 0) fail('PUBLICATION_DIST_TAG_INVALID', 'stable publication has pending changesets');
+    if (changesetIds.length > 0)
+      fail('PUBLICATION_DIST_TAG_INVALID', 'stable publication has pending changesets');
     return;
   }
-  if (!isRecord(preState) || preState.mode !== 'pre' || preState.tag !== 'rc' ||
-    !Array.isArray(preState.changesets) || preState.changesets.some((id) => typeof id !== 'string') ||
+  if (
+    !isRecord(preState) ||
+    preState.mode !== 'pre' ||
+    preState.tag !== 'rc' ||
+    !Array.isArray(preState.changesets) ||
+    preState.changesets.some((id) => typeof id !== 'string') ||
     new Set(preState.changesets).size !== preState.changesets.length ||
     changesetIds.length !== preState.changesets.length ||
-    changesetIds.some((id) => !preState.changesets.includes(id))) {
+    changesetIds.some((id) => !preState.changesets.includes(id))
+  ) {
     fail('PUBLICATION_DIST_TAG_INVALID', 'prerelease changesets are pending or missing');
   }
+}
+
+export function parseStableVersionTag(tag) {
+  const match = /^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/u.exec(tag);
+  if (!match) throw new Error(`malformed stable release tag: ${tag}`);
+  return match.slice(1).map((part) => BigInt(part));
 }

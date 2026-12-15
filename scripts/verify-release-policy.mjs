@@ -12,7 +12,10 @@ import {
 } from './lib/registry-version-policy.mjs';
 import { discoverPublishablePackages } from './lib/publishable-packages.mjs';
 import { readPendingChangesets, readPreState } from './lib/fixed-group-version.mjs';
-import { assertNoPendingPreChangesets, selectPublicationDistTag } from './lib/publication-dist-tag.mjs';
+import {
+  assertNoPendingPreChangesets,
+  selectPublicationDistTag,
+} from './lib/publication-dist-tag.mjs';
 
 const scriptDir = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(scriptDir, '..');
@@ -25,7 +28,7 @@ const registryMode = process.argv.includes('--registry-monotonicity');
 const candidateFromPolicy = process.argv.includes('--candidate-from-policy');
 const explicitCandidate = optionValue('--candidate');
 // The unified candidate is bound once, in registryVersionPolicyConstants and the
-// Architect-owned anomaly policy. `--candidate-from-policy` reads it from there
+// anomaly policy. `--candidate-from-policy` reads it from there
 // so the release workflow carries no per-release literal; an explicit
 // `--candidate` must agree with the policy and exists for local diagnostics.
 const candidate = candidateFromPolicy
@@ -70,7 +73,9 @@ if (registryMode) {
     selectPublicationDistTag({ version: candidate, preState });
     assertNoPendingPreChangesets({
       preState,
-      changesetIds: readPendingChangesets(repoRoot).map(({ file }) => file.slice('.changeset/'.length, -'.md'.length)),
+      changesetIds: readPendingChangesets(repoRoot).map(({ file }) =>
+        file.slice('.changeset/'.length, -'.md'.length),
+      ),
     });
   } catch (error) {
     errors.push(`${error.code ?? 'PUBLICATION_DIST_TAG_INVALID'}: ${error.message}`);
@@ -146,14 +151,19 @@ if (registryMode) {
   try {
     const packageNames = packages.map(({ manifest }) => manifest.name).sort();
     const anomalyPolicy = JSON.parse(
-      readFileSync(resolve(repoRoot, 'law/policy/registry-version-anomalies.json'), 'utf8'),
+      readFileSync(
+        resolve(repoRoot, 'tools/repo-config/release/registry-version-anomalies.json'),
+        'utf8',
+      ),
     );
     loadRegistryAnomalyPolicy(repoRoot, candidate);
-    // The 1.1.1 campaign policy was retired with the DEVAI adoption migration.
-    // Its still-valid product content — the package census and the approved
-    // first-publication exceptions — now lives in the STYNX package roster.
+    // The package census and the approved first-publication exceptions live in
+    // the STYNX package roster.
     const packageRoster = JSON.parse(
-      readFileSync(resolve(repoRoot, 'law/policy/stynx-package-roster.json'), 'utf8'),
+      readFileSync(
+        resolve(repoRoot, 'tools/repo-config/release/stynx-package-roster.json'),
+        'utf8',
+      ),
     );
     const campaignPolicy = {
       policy_id: packageRoster.policy_id,

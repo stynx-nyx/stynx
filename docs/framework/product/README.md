@@ -1,18 +1,20 @@
 # Product
 
-**Authority:** Owner (Constitution Article 6).
+STYNX is a framework repository, so this directory does not hold a single
+tenant application's business backlog. It holds the product examples that
+describe reference journeys, adoption scenarios and framework capabilities that
+consumers can reuse.
 
-Stynx is a framework repository, so this substrate does not define a single
-tenant application's business backlog. Product-facing examples live here only
-when they describe reference journeys, adoption scenarios, or framework
-capabilities that consumers can reuse.
+## Contents
 
-## Current Product Artifacts
+- [use-cases/](use-cases/README.md): the two reference-application use-case
+  catalogs (`stynx-reference-app.json`, `stynx-reference-app-extended.json`),
+  used by the coverage and RBAC diagnostics.
+- [blueprints/](blueprints/README.md): draft module blueprints and scaffold
+  inputs, including the demo bookmark blueprint. Drafts are not runtime package
+  contracts.
 
-- [use-cases/](use-cases/) — reference-app use cases used by coverage and RBAC
-  diagnostics.
-- [drafts/blueprints/](../../../product/drafts/blueprints/README.md) — module blueprints and scaffold
-  inputs used during the C-4 pilot.
+The published documentation site mirrors these files.
 
-Business rules for a consuming application should live in that application's
-own `docs/framework/product/` substrate, not in stynx.
+Business rules for a consuming application belong in that application's own
+repository, not in STYNX.

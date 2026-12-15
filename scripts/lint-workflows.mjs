@@ -8,7 +8,6 @@ import { verifyNoRemoteMutationWorkflows } from './lib/mutation-roster.mjs';
 
 const repoRoot = resolve(import.meta.dirname, '..');
 const workflowsDir = resolve(repoRoot, '.github/workflows');
-const generatedWorkflow = 'devai-main-observation.yml';
 const workflows = readdirSync(workflowsDir)
   .filter((name) => /\.ya?ml$/u.test(name))
   .sort();
@@ -36,11 +35,15 @@ function verifyPathFilteredRequiredCheckCompanion({ filtered, companion, require
   const companionWorkflow = load(companion);
   const companionIgnore = companionWorkflow.on?.pull_request?.['paths-ignore'];
   if (!Array.isArray(filteredPaths) || !Array.isArray(companionIgnore)) {
-    console.error(`[workflows] ${filtered} pull_request.paths or ${companion} pull_request.paths-ignore is missing`);
+    console.error(
+      `[workflows] ${filtered} pull_request.paths or ${companion} pull_request.paths-ignore is missing`,
+    );
     process.exit(1);
   }
   if (JSON.stringify(filteredPaths) !== JSON.stringify(companionIgnore)) {
-    console.error(`[workflows] ${companion} paths-ignore must equal ${filtered} paths (same entries, same order)`);
+    console.error(
+      `[workflows] ${companion} paths-ignore must equal ${filtered} paths (same entries, same order)`,
+    );
     process.exit(1);
   }
   for (const requiredJob of requiredJobs) {
@@ -64,18 +67,6 @@ function runActionlint(args) {
   }
 }
 
-const authoredWorkflows = workflows.filter((name) => name !== generatedWorkflow);
-if (authoredWorkflows.length > 0) {
-  runActionlint(authoredWorkflows.map((name) => `.github/workflows/${name}`));
-}
-
-if (workflows.includes(generatedWorkflow)) {
-  // DEVAI binds this package-generated workflow byte-for-byte. Its cp source
-  // deliberately leaves only the final `*.json` unquoted; all other findings
-  // in the generated workflow remain fail-closed.
-  runActionlint([
-    '-ignore',
-    'SC2086:info:3:36: Double quote to prevent globbing and word splitting',
-    `.github/workflows/${generatedWorkflow}`,
-  ]);
+if (workflows.length > 0) {
+  runActionlint(workflows.map((name) => `.github/workflows/${name}`));
 }

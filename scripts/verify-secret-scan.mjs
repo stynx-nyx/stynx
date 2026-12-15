@@ -10,7 +10,7 @@ const allowlist = new Set(
   ),
 );
 const excludedDirs = new Set([
-  '.devai',
+  '.artifacts',
   '.git',
   '.turbo',
   'coverage',

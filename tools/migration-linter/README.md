@@ -13,7 +13,7 @@ It does NOT run migrations. Running them is the job of
 
 ## Audience
 
-Backend developers who write database migrations, and CI nodes that gate SQL changes (DEVAI v3 `sql-lint`). Audience-pitch: _"My migration touches an archive table — what rules apply?"_
+Backend developers who write database migrations, and CI nodes that gate SQL changes. Audience-pitch: _"My migration touches an archive table — what rules apply?"_
 
 ## Install
 

@@ -28,6 +28,10 @@ export function verifyApiCoverage({ root, writeOpenApi = false }) {
   composition = bindHttpApiCompositions(
     repoRoot,
     discoverNestOperations(sourceRootPaths, routePrefix, returnTypeIndex),
+    {
+      compositionsPath: config.compositionsPath,
+      compositionsSchemaPath: config.compositionsSchemaPath,
+    },
   );
   const implementedOperations = composition.operations;
   schemaRegistry = buildSchemaRegistry(

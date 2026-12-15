@@ -86,7 +86,7 @@ headers, tenant local storage, permission parsing, and raw upload calls to:
 - Package catalog:
   [`packages-web/README.md`](/docs/packages-web/).
 - R18 test taxonomy ADR:
-  [`law/adr/2026-06-11-test-taxonomy.md`](../../../../law/adr/2026-06-11-test-taxonomy.md).
+  [`docs/adr/2026-06-11-test-taxonomy.md`](../../../adr/2026-06-11-test-taxonomy.md).
 
 The older prompt file `_PROMPTS/PORT-09-frontend.md` is generation history,
 not current guidance. In particular, its note that

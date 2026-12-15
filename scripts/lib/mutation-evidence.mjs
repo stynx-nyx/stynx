@@ -77,7 +77,7 @@ const FULL_MUTATION_POSTGRES_CONTROLS = [
   'STYNX_TEST_PG_TEMPLATE',
 ];
 
-export const FULL_MUTATION_ARTIFACT_ROOT = '.devai/state/check-cache/v1/artifacts/mutation';
+export const FULL_MUTATION_ARTIFACT_ROOT = '.artifacts/mutation';
 export const GOVERNED_MUTATION_DIFF_ARGUMENTS = Object.freeze([
   '-c',
   'core.abbrev=9',
@@ -389,7 +389,6 @@ export function normalizeMutationReport(raw, thresholds, workspace, repoRoot) {
   }
   return report;
 }
-
 
 export function withMutationReportCleanup(repoRoot, workspace, callback) {
   portablePath(workspace, 'mutation workspace');

@@ -1,6 +1,6 @@
 // Compares a k6 summary with the previous successful main baseline.
 //
-// Decision record: law/adr/2026-09-12-k6-baseline-comparison.md.
+// Decision record: docs/adr/2026-09-12-k6-baseline-comparison.md.
 //
 // A tracked metric is degraded only when BOTH its p95 and its p99 exceed the
 // effective baseline by more than the relative tolerance AND by more than the

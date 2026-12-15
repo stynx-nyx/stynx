@@ -1,15 +1,11 @@
 #!/usr/bin/env node
 
-// STYNX product mutation executor.
+// STYNX mutation runner; local only.
 //
-// Runs the declared mutation roster package by package and emits the
-// per-package reports plus the summary consumed by the DEVAI task node
-// `test:mutation` under its `mutation-report-set-discovery-v1` output
-// contract.
-//
-// Evidence composition, reuse decisions, candidate binding, and release
-// campaign logic are DEVAI responsibilities and are deliberately absent
-// here. This script only executes mutation testing and reports results.
+// Runs the declared mutation roster package by package and publishes the
+// normalized per-package reports plus a summary under `.artifacts/mutation`
+// (gitignored). It only executes mutation testing and reports results; no CI
+// workflow runs it.
 
 import { spawnSync } from 'node:child_process';
 import {
@@ -32,6 +28,7 @@ import {
   sha256Hex,
 } from './lib/mutation-roster.mjs';
 import {
+  FULL_MUTATION_ARTIFACT_ROOT,
   buildMutationEnvironment,
   classifyMutationOutcome,
   normalizeMutationReport,
@@ -40,7 +37,7 @@ import {
 } from './lib/mutation-evidence.mjs';
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const artifactRoot = '.devai/state/check-cache/v1/artifacts/mutation';
+const artifactRoot = FULL_MUTATION_ARTIFACT_ROOT;
 const finalDirectory = resolve(repoRoot, artifactRoot);
 const stagingDirectory = resolve(dirname(finalDirectory), `.mutation-stage-${String(process.pid)}`);
 const backupDirectory = resolve(dirname(finalDirectory), `.mutation-backup-${String(process.pid)}`);
@@ -268,7 +265,6 @@ function runPackage(entry) {
     restoreOwnedStrykerSetup(entry.workspace, true);
   }
 }
-
 
 function emitSummary(packages) {
   const aggregateTotals = Object.fromEntries(MUTANT_STATUSES.map((status) => [status, 0]));

@@ -1,6 +1,5 @@
 # Session signing key rotation runbook
 
-**Authority:** Architect (Constitution Article 6).
 **Scope:** STYNX session access-token signing keys used by `@stynx-nyx/sessions`.
 **Applies to:** deployments that issue STYNX-side session JWTs and expose JWKS
 through `@stynx-nyx/sessions`.

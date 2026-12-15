@@ -1,8 +1,8 @@
 # Consumer-owned outbox and offline storage
 
 This is the STYNX 1.6.0 contract for the accepted consumer-storage deliverables
-in [OUTBOX-0004](../../../law/adr/ADR-OUTBOX-0004-retirement-and-closed-storage.md)
-and [MOBILE-OFFLINE-0004](../../../law/adr/ADR-MOBILE-OFFLINE-0004-minor-parity-and-import.md).
+in [OUTBOX-0004](../../adr/ADR-OUTBOX-0004-retirement-and-closed-storage.md)
+and [MOBILE-OFFLINE-0004](../../adr/ADR-MOBILE-OFFLINE-0004-minor-parity-and-import.md).
 The consumer owns its migration, tenant table, roles, product mapping and audit
 chain. A live verifier pass for the installed package is required for supported
 consumer-owned mode. This document is not a claim that an unverified database is
@@ -172,8 +172,7 @@ are separate repository gates; a self-consistent handwritten manifest is not
 enough. Test platform-default and independently rendered consumer installations.
 
 `pnpm check:outbox-storage` checks generated artifact freshness and closure of
-runtime storage references. It is a mandatory `ci:stynx` gate before
-`check:trace`; live catalog equivalence and consumer-installation tests remain
+runtime storage references. It is a mandatory `ci:stynx` gate; live catalog equivalence and consumer-installation tests remain
 required independently.
 
 Catalog comparison normalizes PostgreSQL 18's separate NOT NULL constraint rows

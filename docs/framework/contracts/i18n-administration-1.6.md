@@ -1,8 +1,8 @@
 # I18n administration contract for 1.6
 
-[ADR-0019](../../../law/adr/2026-10-10-minor-release-1.6.0.md) accepts this
+ADR-0019 (removed; see git history) accepts this
 security correction under the Owner's complete 1.6.0 audit mandate. It implements
-the existing [RBAC invariant](../../../law/invariants/INV-RBAC-001.json) and
+the existing [RBAC invariant](../arch/invariants/INV-RBAC-001.json) and
 [threat-model trust boundaries](../../meta/security/threat-model.md), without a
 new public/system route exemption or a weaker database role.
 
@@ -146,9 +146,9 @@ Engineer declares the actual auth, contracts proof-port and already-used
 idempotency runtime dependencies, updates the lockfile, supplies the fixed-group
 minor changeset and regenerates package readmes. Correct stale package prose
 about the route path. Preserve installed-package boundaries; do not add a
-sibling source dependency. Architect separately reviews intended emitted API
-changes and rebinds public API/trace artifacts after implementation and Inspector
-tests are final.
+sibling source dependency. Intended emitted API changes are reviewed separately
+and the public API baselines are rebound after implementation and tests are
+final.
 
 ## Independent acceptance
 

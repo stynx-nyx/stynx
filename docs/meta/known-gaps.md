@@ -1,7 +1,6 @@
 # Known Gaps — stynx
 
 **Compiled:** 2026-05-18 (rebaselined; closed rows removed)
-**Author role (Constitution Article 6):** Auditor (analysis-only synthesis).
 **Scope:** `./docs/` only. This file tracks **live, unresolved** gaps. Closed gaps and their evidence ledgers have been removed; recover prior history from git if needed.
 
 When a previously-listed gap is verified closed, delete its row from this file rather than annotating it as "(CLOSED)". The git log is the audit trail.
@@ -16,6 +15,5 @@ When a previously-listed gap is verified closed, delete its row from this file r
 
 ## Notes
 
-- **Working directory:** audit and remediation artifacts (plans, prompts, inventories, diagnostics, specs, rationalizations) live under the top-level `work/` tree, one directory per round under `work/rounds/`.
-- **Schema-bound architect substrates that ARE populated** (so a future session doesn't mistakenly file them as gaps): [Flow architecture](/docs/framework/arch/flow), [invariants](/docs/framework/arch/invariants/), [ADRs](/docs/meta/adr/), [Flow API contract](/docs/framework/contracts/flow-api), [operations runbooks](/docs/meta/ops/runbooks/), [operations recovery](/docs/meta/ops/recovery/).
+- **Documentation areas that ARE populated** (so a future session doesn't mistakenly file them as gaps): [Flow architecture](/docs/framework/arch/flow), [invariants](/docs/framework/arch/invariants/), [ADRs](/docs/adr/), [Flow API contract](/docs/framework/contracts/flow-api), [operations runbooks](/docs/meta/ops/runbooks/), [operations recovery](/docs/meta/ops/recovery/).
 - **Most-current per-cell state lives in code, not in this file.** Re-verify before re-opening anything: a row's absence here is a claim, not proof. If a check fails today, add the row back with current evidence.

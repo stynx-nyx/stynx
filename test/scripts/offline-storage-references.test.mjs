@@ -307,13 +307,13 @@ for (const permission of ['omitted', 'true'])
     const directory = fixture(t);
     for (const path of [
       'scripts/offline-import-schema-generate.mjs',
-      'law/schemas/offline-import.schema.json',
+      'docs/framework/schemas/offline-import.schema.json',
       'packages/offline-sync/src/import-schema.generated.ts',
     ]) {
       mkdirSync(dirname(join(directory, path)), { recursive: true });
       cpSync(join(root, path), join(directory, path));
     }
-    const schemaPath = join(directory, 'law/schemas/offline-import.schema.json');
+    const schemaPath = join(directory, 'docs/framework/schemas/offline-import.schema.json');
     const schema = JSON.parse(readFileSync(schemaPath, 'utf8'));
     if (permission === 'omitted') delete schema.$defs.headers.additionalProperties;
     else schema.$defs.headers.additionalProperties = true;
