@@ -283,3 +283,50 @@ describe('IdempotencyInterceptor fingerprint mismatch status', () => {
     expect(conflictBody).toEqual(unprocessableBody);
   });
 });
+
+describe('IdempotencyInterceptor fingerprint mismatch code', () => {
+  async function reuseWithDifferentBody(options: IdempotencyInterceptorOptions): Promise<unknown> {
+    const { call } = setup(options);
+    await call({ handle: () => of({ ok: true }) }, createResponse(), { a: 1 });
+    return call({ handle: () => of({ ok: true }) }, createResponse(), { a: 2 }).catch(
+      (error: unknown) => error,
+    );
+  }
+
+  it('leaves the default 422 body without a code field', async () => {
+    const error = await reuseWithDifferentBody({});
+    expect((error as HttpException).getResponse()).toEqual({
+      statusCode: 422,
+      message: 'IDEMPOTENT_KEY_REUSE_DIFFERENT_BODY',
+      error: 'Unprocessable Entity',
+    });
+  });
+
+  it('adds the consumer code to a 409 body and keeps the message', async () => {
+    const error = await reuseWithDifferentBody({
+      fingerprintMismatchStatus: 409,
+      fingerprintMismatchCode: 'TEAT.IDEMPOTENCY_REPLAY',
+    });
+    expect(error).toBeInstanceOf(ConflictException);
+    expect((error as HttpException).getStatus()).toBe(409);
+    expect((error as HttpException).message).toBe('IDEMPOTENT_KEY_REUSE_DIFFERENT_BODY');
+    expect((error as HttpException).getResponse()).toEqual({
+      statusCode: 409,
+      message: 'IDEMPOTENT_KEY_REUSE_DIFFERENT_BODY',
+      error: 'Conflict',
+      code: 'TEAT.IDEMPOTENCY_REPLAY',
+    });
+  });
+
+  it('adds the consumer code to the default 422 body', async () => {
+    const error = await reuseWithDifferentBody({ fingerprintMismatchCode: 'APP.KEY_REUSED' });
+    expect(error).toBeInstanceOf(UnprocessableEntityException);
+    expect((error as HttpException).message).toBe('IDEMPOTENT_KEY_REUSE_DIFFERENT_BODY');
+    expect((error as HttpException).getResponse()).toEqual({
+      statusCode: 422,
+      message: 'IDEMPOTENT_KEY_REUSE_DIFFERENT_BODY',
+      error: 'Unprocessable Entity',
+      code: 'APP.KEY_REUSED',
+    });
+  });
+});
