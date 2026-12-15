@@ -38,6 +38,17 @@ function checkedDistTags(value) {
   return value;
 }
 
+/**
+ * Normalizes one `npm view <spec> <fields> --json` result. npm 11 prints the
+ * single matching document as an object; npm 12 always wraps the matches in an
+ * array. Exactly one document is accepted; anything else is not a usable
+ * observation and returns undefined.
+ */
+export function unwrapNpmViewJson(value) {
+  if (Array.isArray(value)) return value.length === 1 && isRecord(value[0]) ? value[0] : undefined;
+  return isRecord(value) ? value : undefined;
+}
+
 export function validatePublicationRoster(packages, version) {
   if (
     !Array.isArray(packages) ||
