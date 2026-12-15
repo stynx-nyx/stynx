@@ -440,7 +440,7 @@ job_reference_web_e2e() {
     if [[ "${CI_LOCAL_HOST_DOCKER:-0}" == "1" ]]; then
       api_proxy_pid="$(start_tcp_proxy 3000 "$service_host" 3000 reference-api)"
     fi
-    run env CI=true pnpm --filter @stynx-nyx/reference-web test:e2e || status=$?
+    run env CI=true STYNX_E2E_PROVISIONED_API=1 pnpm --filter @stynx-nyx/reference-web test:e2e || status=$?
   fi
 
   if [[ -n "$api_proxy_pid" ]]; then
