@@ -13,6 +13,7 @@ import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { stripVTControlCharacters } from 'node:util';
 import test from 'node:test';
 const main = fileURLToPath(new URL('../..', import.meta.url));
 const require = createRequire(`${main}/tools/repo-config/native-coverage.mjs`);
@@ -159,7 +160,7 @@ test('actual CJS-only branch precedes bound input mutation',()=>{
       root,
       source: join(root, 'src/service.ts'),
       unvisited: join(root, 'src/unvisited.ts'),
-      output: `${child.stdout}\n${child.stderr}`,
+      output: stripVTControlCharacters(`${child.stdout}\n${child.stderr}`),
       reportExists,
       reports,
       rawNative,
