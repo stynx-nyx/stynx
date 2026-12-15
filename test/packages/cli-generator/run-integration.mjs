@@ -190,8 +190,14 @@ function writeConsumer(tarballs, order) {
   const overrides = Object.fromEntries(order.map((name) => [name, `file:${tarballs.get(name)}`]));
   const dependencies = { ...thirdParty };
   for (const name of directStynx) dependencies[name] = `file:${tarballs.get(name)}`;
+  // Pin the consumer to the workspace's pnpm: without packageManager, corepack
+  // resolves the newest pnpm, which may ignore pnpm.overrides and fall back to
+  // the (loopback) registry instead of the local tarballs.
+  const { packageManager } = JSON.parse(readFileSync(join(repoRoot, 'package.json'), 'utf8'));
+  assert(/^pnpm@\d+\.\d+\.\d+$/.test(packageManager ?? ''), 'workspace packageManager must pin an exact pnpm');
   const manifest = {
     name: 'stynx-cli-generator-external-consumer', private: true, version: '1.0.0',
+    packageManager,
     scripts: { build: 'tsc -p tsconfig.json' },
     dependencies,
     pnpm: { overrides },
