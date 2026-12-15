@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   type CallHandler,
+  ConflictException,
   type ExecutionContext,
   Injectable,
   type NestInterceptor,
@@ -20,10 +21,12 @@ import type {
   IdempotencyBackend,
   IdempotencyDecisionContext,
   IdempotentMetadata,
+  IdempotencyFingerprintMismatchStatus,
   IdempotencyInterceptorOptions,
   IdempotencyMetricsSink,
   IdempotencyStore,
   IdempotencyStoredEntry,
+  IdempotencyReplayableStatusPredicate,
 } from './types.js';
 
 
@@ -63,6 +66,14 @@ interface HttpResponseLike {
   status(statusCode: number): unknown;
 }
 
+const replayBelowServerError: IdempotencyReplayableStatusPredicate = (statusCode) => statusCode < 500;
+const replayBelowClientError: IdempotencyReplayableStatusPredicate = (statusCode) => statusCode < 400;
+
+function resolveReplayableStatus(options: IdempotencyInterceptorOptions): IdempotencyReplayableStatusPredicate {
+  if (options.replayableStatus) return options.replayableStatus;
+  return options.persistClientErrors === false ? replayBelowClientError : replayBelowServerError;
+}
+
 function setLookupTimingHeader(response: HttpResponseLike, durationMs: number): void {
   response.setHeader('X-Stynx-Idempotency-Lookup-Ms', durationMs.toFixed(3));
 }
@@ -89,6 +100,8 @@ function toBody(request: RequestLike): unknown {
 @Injectable()
 export class IdempotencyInterceptor implements NestInterceptor {
   private readonly options: typeof DEFAULT_OPTIONS;
+  private readonly isReplayableStatus: IdempotencyReplayableStatusPredicate;
+  private readonly fingerprintMismatchStatus: IdempotencyFingerprintMismatchStatus;
 
   constructor(
     private readonly reflector: Reflector,
@@ -108,6 +121,8 @@ export class IdempotencyInterceptor implements NestInterceptor {
       ...DEFAULT_OPTIONS,
       ...options,
     };
+    this.isReplayableStatus = resolveReplayableStatus(options);
+    this.fingerprintMismatchStatus = options.fingerprintMismatchStatus ?? 422;
   }
 
   intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
@@ -180,10 +195,12 @@ export class IdempotencyInterceptor implements NestInterceptor {
     fingerprint: string,
   ): void {
     if (entry.requestFingerprint !== fingerprint) {
-      throw new UnprocessableEntityException(
-        // Stryker disable next-line StringLiteral: mismatch response is asserted by status and behavior; exact code is part of public error contract elsewhere.
-        'IDEMPOTENT_KEY_REUSE_DIFFERENT_BODY',
-      );
+      // Stryker disable next-line StringLiteral: mismatch response is asserted by status and behavior; exact code is part of public error contract elsewhere.
+      const message = 'IDEMPOTENT_KEY_REUSE_DIFFERENT_BODY';
+      if (this.fingerprintMismatchStatus === 409) {
+        throw new ConflictException(message);
+      }
+      throw new UnprocessableEntityException(message);
     }
   }
 
@@ -317,7 +334,7 @@ export class IdempotencyInterceptor implements NestInterceptor {
         expiresAt: Date.now() + decisionContext.ttlMs,
         status: 'completed',
       };
-      if (statusCode < 500) {
+      if (this.isReplayableStatus(statusCode)) {
         await this.backend?.set(decisionContext, entry);
         await this.durableStore?.persistResponse(decisionContext, statusCode, body, headers);
       } else {
@@ -327,7 +344,7 @@ export class IdempotencyInterceptor implements NestInterceptor {
     } catch (error) {
       if (error instanceof HttpException) {
         const statusCode = error.getStatus();
-        if (statusCode < 500) {
+        if (this.isReplayableStatus(statusCode)) {
           const body = error.getResponse();
           const headers = this.captureReplayableHeaders(response);
           const entry: IdempotencyStoredEntry = {
