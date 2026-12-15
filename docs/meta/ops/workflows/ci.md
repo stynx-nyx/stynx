@@ -20,8 +20,6 @@ Pull requests, and pushes to `main` and `release/**`.
 - `lint:cycles` (needs lint)
 - `migration-lint` (needs lint)
 - `doctor` (needs typecheck); runs DEVAI doctor, which must exit 0
-- `unit` (needs typecheck); runs `pnpm test` against a Postgres 16 service
-  with a migrated template database (ADR-PROGRAM-0001 D5)
 
 ## Credentials
 
@@ -29,4 +27,4 @@ Secret `DEVAI_REPO_TOKEN`.
 
 ## Notes
 
-`install`, `lint`, `typecheck` and `migration-lint` are required checks on `main`. Integration, tier-gate and build run in the signed local RC closure (ADR-DEVAI-ADOPTION-0006); the unit tier also runs here on every pull request (ADR-PROGRAM-0001 D5).
+`install`, `lint`, `typecheck` and `migration-lint` are required checks on `main`. Unit, integration, tier-gate and build moved into the signed local RC closure (ADR-DEVAI-ADOPTION-0006).
