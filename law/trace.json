@@ -7658,7 +7658,7 @@
       "invariant_ids": ["INV-CORE-001", "INV-RBAC-001", "INV-TENANCY-001"],
       "lifecycle": "supported",
       "assertion_count": 34,
-      "assertion_digest_sha256": "26b1bde91737d549ac52501459aeec4fa5ee90e75dbb26eea3dd4942adf3f72f"
+      "assertion_digest_sha256": "c935a14485e1d255eaaba003f5e9d732059b0135787065e68f87383a79e8a97e"
     },
     {
       "path": "packages/auth/test/unit/tenant-directory.spec.ts",
@@ -7666,7 +7666,7 @@
       "invariant_ids": ["INV-CORE-001", "INV-RBAC-001", "INV-TENANCY-001"],
       "lifecycle": "supported",
       "assertion_count": 46,
-      "assertion_digest_sha256": "cb07289a33741f31c1e87d30a7f787386b5b5a504e215bb54376fdf15f600675"
+      "assertion_digest_sha256": "3ef78e4d6e44747a8cfc1fa7978e7d07fb8e43758be4a06a89b55b97fed49a3b"
     },
     {
       "path": "packages/health/test/wiring/probes-without-request-id.wiring-spec.ts",
@@ -7690,7 +7690,7 @@
       "invariant_ids": ["INV-CORE-001"],
       "lifecycle": "supported",
       "assertion_count": 49,
-      "assertion_digest_sha256": "4801af1345ed4f01089b55343e1ea2d4456875d19ae64ce4fd9ddffbf63b3753"
+      "assertion_digest_sha256": "c2099827000a1030222ea7d5ddfbfeb580168abd055493603b8242c232c07210"
     }
   ],
   "suites": {
