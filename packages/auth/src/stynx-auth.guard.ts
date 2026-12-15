@@ -2,7 +2,9 @@ import {
   CanActivate,
   ExecutionContext,
   ForbiddenException,
+  Inject,
   Injectable,
+  Optional,
   ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
@@ -90,6 +92,11 @@ export class StynxAuthGuard implements CanActivate {
     private readonly moduleRef: ModuleRef,
     private readonly reflector: Reflector,
     private readonly validator: StynxJwtValidator,
+    // Resolved once by Nest at construction: the request path performs no
+    // provider lookup for it (S-12). Absent or null disables the check.
+    @Optional()
+    @Inject(STYNX_TENANT_DIRECTORY)
+    private readonly directory?: TenantDirectory | null,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -134,7 +141,10 @@ export class StynxAuthGuard implements CanActivate {
         if (error instanceof InvalidCredentialError) return true;
         throw error;
       }
-      const authorized = this.requireAuthorizedClaims(claims, 'Token verification returned malformed claims');
+      const authorized = this.requireAuthorizedClaims(
+        claims,
+        'Token verification returned malformed claims',
+      );
       if (this.isRevoked(authorized.sid)) return true;
       if (!(await this.isKnownTenant(authorized))) return true;
       request.stynxClaims = authorized;
@@ -191,7 +201,10 @@ export class StynxAuthGuard implements CanActivate {
       }
       throw error;
     }
-    const authorized = this.requireAuthorizedClaims(claims, 'STYNX bearer token lacks required claims');
+    const authorized = this.requireAuthorizedClaims(
+      claims,
+      'STYNX bearer token lacks required claims',
+    );
     if (this.isRevoked(authorized.sid)) {
       throw new UnauthorizedException('STYNX session is no longer active');
     }
@@ -273,7 +286,7 @@ export class StynxAuthGuard implements CanActivate {
    * Directory failures propagate uncached instead of being read as "unknown".
    */
   private async isKnownTenant(claims: AuthorizedClaims): Promise<boolean> {
-    const directory = this.tenantDirectory();
+    const directory = this.directory ?? undefined;
     if (!directory) return true;
     const tenantId = claims.tenantId;
     const now = Date.now();
@@ -306,14 +319,6 @@ export class StynxAuthGuard implements CanActivate {
       known,
       expiresAt: Date.now() + (known ? KNOWN_TENANT_TTL_MS : UNKNOWN_TENANT_TTL_MS),
     });
-  }
-
-  private tenantDirectory(): TenantDirectory | undefined {
-    try {
-      return this.moduleRef.get<TenantDirectory | null>(STYNX_TENANT_DIRECTORY, { strict: false }) ?? undefined;
-    } catch {
-      return undefined;
-    }
   }
 
   private revocationList(): SessionRevocationList | undefined {
