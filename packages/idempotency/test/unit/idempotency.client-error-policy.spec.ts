@@ -137,7 +137,7 @@ describe('IdempotencyInterceptor client-error replay policy', () => {
     expect(backend.set).not.toHaveBeenCalled();
     expect(store.persistResponse).not.toHaveBeenCalled();
     expect(store.clearReservation).toHaveBeenCalledTimes(1);
-    expect(backend.current()).toBeNull();
+    expect(backend.current()).toBe(null);
 
     const corrected: CallHandler = { handle: vi.fn(() => of({ created: true })) };
     await expect(call(corrected)).resolves.toEqual({ created: true });

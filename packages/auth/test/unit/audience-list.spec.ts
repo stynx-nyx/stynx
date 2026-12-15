@@ -44,8 +44,8 @@ describe('audience lists', () => {
   });
 
   it('normalises configured audiences and refuses an empty list or blank entry', () => {
-    expect(acceptedAudiences(undefined)).toBeUndefined();
-    expect(acceptedAudiences('')).toBeUndefined();
+    expect(acceptedAudiences(undefined)).toBe(undefined);
+    expect(acceptedAudiences('')).toBe(undefined);
     expect(acceptedAudiences('web')).toEqual(['web']);
     expect(acceptedAudiences(['web', 'mobile'])).toEqual(['web', 'mobile']);
     expect(() => acceptedAudiences([])).toThrow(

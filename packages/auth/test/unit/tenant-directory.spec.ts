@@ -268,11 +268,11 @@ describe('StynxAuthModule tenant directory provider', () => {
     const base = provider({});
     expect(base.inject).toEqual([{ token: Database, optional: true }]);
     expect(base.useFactory({} as Database)).toBeInstanceOf(DatabaseTenantDirectory);
-    expect(base.useFactory(undefined)).toBeNull();
+    expect(base.useFactory(undefined)).toBe(null);
 
     const custom: TenantDirectory = { exists: () => true };
     expect(provider({ tenantDirectory: custom }).useFactory({} as Database)).toBe(custom);
-    expect(provider({ tenantDirectory: null }).useFactory({} as Database)).toBeNull();
+    expect(provider({ tenantDirectory: null }).useFactory({} as Database)).toBe(null);
     expect(StynxAuthModule.forRoot({}).exports).toContain(STYNX_TENANT_DIRECTORY);
   });
 });
