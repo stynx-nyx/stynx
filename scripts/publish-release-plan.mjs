@@ -10,6 +10,7 @@ import { readPendingChangesets, readPreState } from './lib/fixed-group-version.m
 import {
   PublicationDistTagError,
   assertNoPendingPreChangesets,
+  unwrapNpmViewJson,
   buildNpmPublishArgs,
   publicationPlanConstants,
   selectPublicationDistTag,
@@ -290,7 +291,8 @@ function registryDistTags(packageName) {
     return { kind: 'unknown' };
   }
   try {
-    return { kind: 'known', value: JSON.parse(result.stdout) };
+    const value = unwrapNpmViewJson(JSON.parse(result.stdout));
+    return value === undefined ? { kind: 'unknown' } : { kind: 'known', value };
   } catch {
     return { kind: 'unknown' };
   }
@@ -321,8 +323,8 @@ function registryMetadata(packageName) {
     return { kind: 'unknown' };
   }
   try {
-    const metadata = JSON.parse(result.stdout);
-    if (metadata.version !== version) return { kind: 'unknown' };
+    const metadata = unwrapNpmViewJson(JSON.parse(result.stdout));
+    if (metadata?.version !== version) return { kind: 'unknown' };
     return {
       kind: 'published',
       integrity: metadata['dist.integrity'],

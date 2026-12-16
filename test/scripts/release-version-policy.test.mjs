@@ -3226,3 +3226,18 @@ test('the release unit is versioned by the fixed-group script and previews witho
   assert.match(preview.stdout, /\[version-packages\] (no pending changesets|fixed-group bump)/u);
   assert.equal(writableState(), before);
 });
+
+test('npm view JSON is accepted in the npm 11 object form and the npm 12 single-element array form', async () => {
+  const { unwrapNpmViewJson } = await import('../../scripts/lib/publication-dist-tag.mjs');
+  const distTags = { latest: '3.0.0', rc: '1.5.0-rc.2' };
+  const metadata = { version: '3.1.0', 'dist.integrity': 'sha512-x', 'dist.shasum': 'abc' };
+  assert.deepEqual(unwrapNpmViewJson(distTags), distTags);
+  assert.deepEqual(unwrapNpmViewJson([distTags]), distTags);
+  assert.deepEqual(unwrapNpmViewJson(metadata), metadata);
+  assert.deepEqual(unwrapNpmViewJson([metadata]), metadata);
+  for (const ambiguous of [[], [distTags, distTags], [null], ['3.0.0'], null, '3.0.0', 3]) {
+    assert.equal(unwrapNpmViewJson(ambiguous), undefined);
+  }
+  const publisher = readFileSync(join(repoRoot, 'scripts/publish-release-plan.mjs'), 'utf8');
+  assert.equal(publisher.match(/unwrapNpmViewJson\(JSON\.parse\(result\.stdout\)\)/gu)?.length, 2);
+});

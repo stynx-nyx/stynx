@@ -31,6 +31,8 @@ const explicitCandidate = optionValue('--candidate');
 // anomaly policy. `--candidate-from-policy` reads it from there
 // so the release workflow carries no per-release literal; an explicit
 // `--candidate` must agree with the policy and exists for local diagnostics.
+// Registry mode is a pre-publication check: it fails once the candidate
+// version exists in the registry. Verify a finished release with npm view.
 const candidate = candidateFromPolicy
   ? registryVersionPolicyConstants.candidate
   : explicitCandidate;
