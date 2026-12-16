@@ -1,5 +1,12 @@
 # @stynx-nyx/pdf-a-vera-docker
 
+## 3.2.0
+
+### Patch Changes
+
+- @stynx-nyx/logging@3.2.0
+- @stynx-nyx/pdf-a@3.2.0
+
 ## 3.1.0
 
 ### Patch Changes

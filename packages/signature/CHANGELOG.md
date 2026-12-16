@@ -1,5 +1,12 @@
 # @stynx-nyx/signature
 
+## 3.2.0
+
+### Patch Changes
+
+- @stynx-nyx/health@3.2.0
+- @stynx-nyx/integration-adapter@3.2.0
+
 ## 3.1.0
 
 ### Patch Changes

@@ -1,5 +1,17 @@
 # @stynx-nyx/notifications
 
+## 3.2.0
+
+### Patch Changes
+
+- @stynx-nyx/contracts@3.2.0
+- @stynx-nyx/core@3.2.0
+- @stynx-nyx/data@3.2.0
+- @stynx-nyx/i18n@3.2.0
+- @stynx-nyx/integration-adapter@3.2.0
+- @stynx-nyx/logging@3.2.0
+- @stynx-nyx/preferences@3.2.0
+
 ## 3.1.0
 
 ### Patch Changes

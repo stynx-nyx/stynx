@@ -1,5 +1,20 @@
 # @stynx-nyx/cli
 
+## 3.2.0
+
+### Minor Changes
+
+- Consumer tooling fixes reported against 3.0.0.
+
+  - `@stynx-nyx/cli`: `stynx api-docs write` and `stynx public-api-baselines write` publish the write pair of the generated contracts, from the same engines as `verify-api-coverage` and `verify-public-api-baselines` (#422). `.stynxrc.json` `apiCoverage.info` overrides the OpenAPI `info` block, and the legacy `docs/framework/api/openapi.json` mirror is refreshed only where it already exists.
+  - `@stynx-nyx/cli`: `stynx list-routes` reports `@RequireRoles` and `@RequirePermissions` from `@stynx-nyx/backend` in `permissions` as `roles-<mode>(a,b)` / `permissions-<mode>(a,b)` (#425).
+  - `@stynx-nyx/migration-linter`: quoted identifiers are read as the same tables and columns as their bare forms in every rule; `author_alias` is a personal-data column under `--lgpd`; the `LINT002` message names the `-- @no_soft_delete: <reason>` opt-out (#426).
+  - `@stynx-nyx/migration-linter`: `LINT010` reads both groups of the dated `YYYYMMDD_NN_name.sql` prefix; every issue carries `path` relative to the working directory beside the root-relative `file`; usage and input errors exit 64 instead of the parser code 2 (#427).
+
+### Patch Changes
+
+- @stynx-nyx/privacy@3.2.0
+
 ## 3.1.0
 
 ### Minor Changes

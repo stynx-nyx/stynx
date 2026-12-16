@@ -1,5 +1,14 @@
 # @stynx-nyx/tenancy
 
+## 3.2.0
+
+### Patch Changes
+
+- @stynx-nyx/contracts@3.2.0
+- @stynx-nyx/core@3.2.0
+- @stynx-nyx/data@3.2.0
+- @stynx-nyx/idempotency@3.2.0
+
 ## 3.1.0
 
 ### Patch Changes

@@ -1,5 +1,16 @@
 # @stynx-nyx/testing
 
+## 3.2.0
+
+### Patch Changes
+
+- @stynx-nyx/audit@3.2.0
+- @stynx-nyx/auth@3.2.0
+- @stynx-nyx/core@3.2.0
+- @stynx-nyx/data@3.2.0
+- @stynx-nyx/sessions@3.2.0
+- @stynx-nyx/storage@3.2.0
+
 ## 3.1.0
 
 ### Patch Changes

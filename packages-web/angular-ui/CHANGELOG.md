@@ -1,5 +1,12 @@
 # @stynx-nyx/angular-ui
 
+## 3.2.0
+
+### Patch Changes
+
+- @stynx-nyx/angular@3.2.0
+- @stynx-nyx/angular-i18n@3.2.0
+
 ## 3.1.0
 
 ### Patch Changes
