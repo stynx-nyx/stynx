@@ -45,11 +45,11 @@ stynx-migration-lint database/ddl database/migrations --format=json --lgpd \
 
 ### Flags
 
-Each value flag takes either `--flag value` or `--flag=value`. An unknown flag exits 2.
+Each value flag takes either `--flag value` or `--flag=value`. An unknown flag exits 64.
 
 | Flag                   | Description                                                                                                                                                                                                            |
 | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--format=human\|json` | Output format. JSON (`{ files, issues[], parserIssues[] }`) for CI gating.                                                                                                                                             |
+| `--format=human\|json` | Output format. JSON (`{ files, issues[], parserIssues[] }`) for CI gating; each issue's `file` is relative to its linted root and `path` to the working directory.                                                     |
 | `--fix-suggestions`    | Emit suggested fixes alongside violations.                                                                                                                                                                             |
 | `--lgpd`               | Enable `LINT012`: personal-data columns must carry `-- @pii: basis=<basis>, retention=<period>`.                                                                                                                       |
 | `--base-dir <dir>`     | Base revision (merge base) of the linted files at their working-directory-relative paths. Files present there are applied history: `LINT010` ignores collisions among them and `LINT013` requires them byte-identical. |
@@ -57,35 +57,38 @@ Each value flag takes either `--flag value` or `--flag=value`. An unknown flag e
 
 ### Exit codes
 
-| Code | Meaning                                                                                                                                                                                                    |
-| ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `0`  | Clean.                                                                                                                                                                                                     |
-| `1`  | At least one `LINT0nn` issue.                                                                                                                                                                              |
-| `2`  | Parser errors or `pg-query-emscripten` unavailable (`parserIssues`), or an unavailable input: a missing target, `--base-dir` or `--manifest`, a malformed manifest, an unknown flag. Never a clean result. |
+| Code | Meaning                                                                                                                         |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `0`  | Clean.                                                                                                                          |
+| `1`  | At least one `LINT0nn` issue.                                                                                                   |
+| `2`  | Parser errors or `pg-query-emscripten` unavailable (`parserIssues`), or an unexpected crash. Never a clean result.              |
+| `64` | Usage or input error: an unknown flag, a missing value or target, a missing `--base-dir` or `--manifest`, a malformed manifest. |
 
 ### Rules
 
-| Code      | Catches                                                                                                                                                                                                                                                                     |
-| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `LINT001` | Tenant-scoped table without RLS enabled and a tenant isolation policy in the same migration.                                                                                                                                                                                |
-| `LINT002` | Soft-deletable table without its `archive.*` mirror.                                                                                                                                                                                                                        |
-| `LINT003` | `ALTER TABLE` on a soft-deletable table without the paired archive change.                                                                                                                                                                                                  |
-| `LINT004` | FK to a soft-deletable parent without `-- @softdelete_fk: hide \| cascade \| block`.                                                                                                                                                                                        |
-| `LINT005` | Destructive statement without `-- @destructive: approved-by=<ticket>`.                                                                                                                                                                                                      |
-| `LINT006` | `SECURITY DEFINER` without `-- @security-definer-approved: <name>/<ticket>`.                                                                                                                                                                                                |
-| `LINT007` | Non-`SELECT` grant on `audit.*` to `stynx_app`.                                                                                                                                                                                                                             |
-| `LINT008` | Two soft-deletable tables mapping to the same archive name.                                                                                                                                                                                                                 |
-| `LINT009` | `hide` FK on a `NOT NULL` column.                                                                                                                                                                                                                                           |
-| `LINT010` | A newly added file whose numeric prefix (`0012_`) is already used by another file across all linted roots. Files present in `--base-dir` are applied history and never collide with each other. Without `--base-dir` every file counts as new, so any duplicate is flagged. |
-| `LINT011` | A `CREATE`/`ALTER POLICY` that reads a GUC outside `app.*` through `current_setting`.                                                                                                                                                                                       |
-| `LINT012` | Under `--lgpd`: a personal-data column (email, CPF, phone, birth date, address, …) without a complete `-- @pii:` annotation.                                                                                                                                                |
-| `LINT013` | An applied migration whose bytes differ from the manifest digest or from the base revision, or a manifest-listed file that was removed.                                                                                                                                     |
+| Code      | Catches                                                                                                                                                                                                                                                                                                                                                               |
+| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `LINT001` | Tenant-scoped table without RLS enabled and a tenant isolation policy in the same migration.                                                                                                                                                                                                                                                                          |
+| `LINT002` | Soft-deletable table without its `archive.*` mirror. A tenant table is soft-deletable unless it carries `-- @no_soft_delete: <reason>`.                                                                                                                                                                                                                               |
+| `LINT003` | `ALTER TABLE` on a soft-deletable table without the paired archive change.                                                                                                                                                                                                                                                                                            |
+| `LINT004` | FK to a soft-deletable parent without `-- @softdelete_fk: hide \| cascade \| block`.                                                                                                                                                                                                                                                                                  |
+| `LINT005` | Destructive statement without `-- @destructive: approved-by=<ticket>`.                                                                                                                                                                                                                                                                                                |
+| `LINT006` | `SECURITY DEFINER` without `-- @security-definer-approved: <name>/<ticket>`.                                                                                                                                                                                                                                                                                          |
+| `LINT007` | Non-`SELECT` grant on `audit.*` to `stynx_app`.                                                                                                                                                                                                                                                                                                                       |
+| `LINT008` | Two soft-deletable tables mapping to the same archive name.                                                                                                                                                                                                                                                                                                           |
+| `LINT009` | `hide` FK on a `NOT NULL` column.                                                                                                                                                                                                                                                                                                                                     |
+| `LINT010` | A newly added file whose numeric prefix is already used by another file across all linted roots. The prefix is `0012` in `0012_name.sql` and `20261025_01` in the dated form `20261025_01_name.sql`. Files present in `--base-dir` are applied history and never collide with each other. Without `--base-dir` every file counts as new, so any duplicate is flagged. |
+| `LINT011` | A `CREATE`/`ALTER POLICY` that reads a GUC outside `app.*` through `current_setting`.                                                                                                                                                                                                                                                                                 |
+| `LINT012` | Under `--lgpd`: a personal-data column (email, CPF, phone, birth date, address, `author_alias`, …) without a complete `-- @pii:` annotation.                                                                                                                                                                                                                          |
+| `LINT013` | An applied migration whose bytes differ from the manifest digest or from the base revision, or a manifest-listed file that was removed.                                                                                                                                                                                                                               |
 
 ### Library
 
 `lintSqlTarget(target, options)` and `lintSqlTargets(targets, options)` return the same
 `LintRunResult` as the JSON output. Input errors throw `LintInputError`. `LINT_CODES`,
 `PII_COLUMN_TOKENS`, `PII_COLUMN_NAMES` and `isPiiColumnName` describe the rule set.
+
+Identifiers may be quoted (`"notes"."note"`): every rule reads a quoted identifier as the same table or column as its bare lower-case form.
 
 ## Configuration
 

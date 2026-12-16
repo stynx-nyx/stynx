@@ -18,7 +18,10 @@ export type LintCode = (typeof LINT_CODES)[number];
 
 export interface LintIssue {
   code: LintCode;
+  /** Path relative to the linted root the file was found under. */
   file: string;
+  /** The same file relative to the working directory; set on every issue `lintSqlTargets` returns. */
+  path?: string;
   message: string;
   line: number;
   statementLine: number;
@@ -27,7 +30,10 @@ export interface LintIssue {
 }
 
 export interface ParserIssue {
+  /** Path relative to the linted root the file was found under. */
   file: string;
+  /** The same file relative to the working directory; set on every issue `lintSqlTargets` returns. */
+  path?: string;
   message: string;
 }
 

@@ -255,7 +255,7 @@ test('full-flag run emits JSON and exits 0 on a clean population, never Unknown 
   }
 });
 
-test('a missing --manifest path exits 2 with an explicit error', async () => {
+test('a missing --manifest path exits 64 (input error) with an explicit error', async () => {
   const run = await runCli(
     [
       join(fixturesDir, 'lint011-pass.sql'),
@@ -265,12 +265,12 @@ test('a missing --manifest path exits 2 with an explicit error', async () => {
     ],
     packageRoot,
   );
-  assert.equal(run.status, 2);
+  assert.equal(run.status, 64);
   assert.equal(run.stdout, '');
   assert.match(run.stderr, /--manifest .*absent\.sha256 does not exist/);
 });
 
-test('a malformed manifest or a missing --base-dir exits 2', async () => {
+test('a malformed manifest, a missing --base-dir or a missing value exits 64, not the parser code 2', async () => {
   const scratch = appliedWorkspace();
   try {
     writeFileSync(join(scratch, 'bad.sha256'), 'not-a-digest migrations/0001_applied.sql\n');
@@ -278,18 +278,18 @@ test('a malformed manifest or a missing --base-dir exits 2', async () => {
       ['migrations', '--format=json', '--manifest', 'bad.sha256'],
       scratch,
     );
-    assert.equal(malformed.status, 2);
+    assert.equal(malformed.status, 64);
     assert.match(malformed.stderr, /sha256sum form/);
 
     const missingBase = await runCli(
       ['migrations', '--format=json', '--base-dir', 'absent'],
       scratch,
     );
-    assert.equal(missingBase.status, 2);
+    assert.equal(missingBase.status, 64);
     assert.match(missingBase.stderr, /--base-dir absent does not exist/);
 
     const missingValue = await runCli(['migrations', '--manifest'], scratch);
-    assert.equal(missingValue.status, 2);
+    assert.equal(missingValue.status, 64);
     assert.match(missingValue.stderr, /--manifest requires a value/);
   } finally {
     rmSync(scratch, { recursive: true, force: true });
@@ -316,8 +316,154 @@ test('pg-query-emscripten unavailable exits 2 with parserIssues, never a clean r
   }
 });
 
-test('unknown flags still fail closed with exit 2', async () => {
+test('unknown flags and a missing target fail closed with the usage exit 64', async () => {
   const run = await runCli([join(fixturesDir, 'lint011-pass.sql'), '--nope'], packageRoot);
-  assert.equal(run.status, 2);
+  assert.equal(run.status, 64);
+  assert.equal(run.stdout, '');
+  const noTarget = await runCli(['--format=json'], packageRoot);
+  assert.equal(noTarget.status, 64);
+  assert.match(noTarget.stderr, /Usage: stynx-migration-lint/);
   assert.match(run.stderr, /Unknown flag: --nope/);
+});
+
+// #427: the dated `YYYYMMDD_NN_name.sql` form reads both prefix groups.
+test('LINT010 reads both groups of a dated prefix: same-day migrations do not collide', async () => {
+  const scratch = mkdtempSync(join(tmpdir(), 'stynx-lint010-dated-'));
+  try {
+    writeFileSync(join(scratch, '20261025_01_create.sql'), 'SELECT 1;\n');
+    writeFileSync(join(scratch, '20261025_02_index.sql'), 'SELECT 2;\n');
+    assert.deepEqual(codes(await lintSqlTarget(scratch)), []);
+
+    writeFileSync(join(scratch, '20261025_02_again.sql'), 'SELECT 3;\n');
+    const duplicate = await lintSqlTarget(scratch);
+    assert.deepEqual(codes(duplicate), ['LINT010']);
+    assert.match(duplicate.issues[0]?.message ?? '', /prefix 20261025_02_ is already used/);
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+});
+
+test('issues carry `path` relative to the working directory beside the root-relative `file`', async () => {
+  const scratch = mkdtempSync(join(tmpdir(), 'stynx-lint-path-'));
+  try {
+    mkdirSync(join(scratch, 'db', 'one'), { recursive: true });
+    mkdirSync(join(scratch, 'db', 'two'), { recursive: true });
+    writeFileSync(join(scratch, 'db', 'one', '0001_a.sql'), 'SELECT 1;\n');
+    writeFileSync(join(scratch, 'db', 'two', '0001_b.sql'), 'SELECT 1;\n');
+    writeFileSync(join(scratch, 'db', 'two', '0002_bad.sql'), 'SELECT FROM WHERE;\n');
+    const run = await runCli(['db/one', 'db/two', '--format=json'], scratch);
+    assert.equal(run.status, 2, run.stderr);
+    const output = JSON.parse(run.stdout);
+    assert.deepEqual(
+      output.issues.map((issue: { code: string; file: string; path: string }) => [
+        issue.code,
+        issue.file,
+        issue.path,
+      ]),
+      [['LINT010', '0001_b.sql', 'db/two/0001_b.sql']],
+    );
+    assert.deepEqual(
+      output.parserIssues.map((issue: { file: string; path: string }) => [issue.file, issue.path]),
+      [['0002_bad.sql', 'db/two/0002_bad.sql']],
+    );
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+});
+
+// #426: quoted identifiers are the same tables and columns as their bare forms.
+test('quoted identifiers: RLS, tenant policy and archive mirror are recognised (LINT001, LINT002)', async () => {
+  const scratch = mkdtempSync(join(tmpdir(), 'stynx-lint-quoted-'));
+  try {
+    const file = join(scratch, '0001_notes.sql');
+    writeFileSync(
+      file,
+      [
+        'CREATE TABLE "notes"."note" (',
+        '  "id" uuid PRIMARY KEY,',
+        '  "tenant_id" uuid NOT NULL,',
+        '  "title" text NOT NULL',
+        ');',
+        'CREATE TABLE "archive"."notes_note" (LIKE "notes"."note");',
+        'ALTER TABLE "notes"."note" ENABLE ROW LEVEL SECURITY;',
+        'ALTER TABLE "notes"."note" FORCE ROW LEVEL SECURITY;',
+        'CREATE POLICY "note_tenant" ON "notes"."note"',
+        "  USING (tenant_id = current_setting('app.tenant_id')::uuid);",
+        '',
+      ].join('\n'),
+    );
+    assert.deepEqual(codes(await lintSqlTarget(file)), []);
+
+    writeFileSync(
+      file,
+      [
+        'CREATE TABLE "notes"."note" (',
+        '  "id" uuid PRIMARY KEY,',
+        '  "tenant_id" uuid NOT NULL',
+        ');',
+        '',
+      ].join('\n'),
+    );
+    const missing = await lintSqlTarget(file);
+    assert.deepEqual(codes(missing), ['LINT001', 'LINT002']);
+    assert.equal(missing.issues[0]?.table, 'notes.note');
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+});
+
+test('quoted identifiers: a quoted PII column and author_alias need @pii (LINT012)', async () => {
+  const scratch = mkdtempSync(join(tmpdir(), 'stynx-lint-quoted-pii-'));
+  try {
+    const file = join(scratch, '0001_posts.sql');
+    writeFileSync(
+      file,
+      [
+        'CREATE TABLE "blog"."post" (',
+        '  "id" uuid PRIMARY KEY,',
+        '  "Email" text,',
+        '  author_alias text,',
+        '  "body" text',
+        ');',
+        'ALTER TABLE "blog"."post" ADD COLUMN "phone" text;',
+        '',
+      ].join('\n'),
+    );
+    const result = await lintSqlTarget(file, { lgpd: true });
+    assert.deepEqual(
+      result.issues.map((issue) => issue.message.split(' ').slice(0, 3).join(' ')),
+      ['PII column Email', 'PII column author_alias', 'PII column phone'],
+    );
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+});
+
+// #426 (3): a tenant table is soft-deletable unless it says otherwise; LINT002 stands and names
+// the opt-out.
+test('LINT002 names the @no_soft_delete opt-out, which clears it on a minimal module table', async () => {
+  const scratch = mkdtempSync(join(tmpdir(), 'stynx-lint002-optout-'));
+  try {
+    const file = join(scratch, '0001_notes.sql');
+    const table = [
+      'CREATE TABLE notes.note (',
+      '  id uuid PRIMARY KEY,',
+      '  tenant_id uuid NOT NULL,',
+      '  title text NOT NULL',
+      ');',
+      'ALTER TABLE notes.note ENABLE ROW LEVEL SECURITY;',
+      'CREATE POLICY tenant_isolation ON notes.note',
+      "  USING (tenant_id = current_setting('app.tenant_id')::uuid);",
+      '',
+    ].join('\n');
+    writeFileSync(file, table);
+    const soft = await lintSqlTarget(file);
+    assert.deepEqual(codes(soft), ['LINT002']);
+    assert.match(soft.issues[0]?.message ?? '', /-- @no_soft_delete: <reason>/);
+
+    writeFileSync(file, `-- @no_soft_delete: notes are hard-deleted\n${table}`);
+    assert.deepEqual(codes(await lintSqlTarget(file)), []);
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
 });

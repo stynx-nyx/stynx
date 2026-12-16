@@ -14,12 +14,28 @@ export function lineNumberAt(text: string, index: number): number {
   return line;
 }
 
+/** Regex source for one SQL identifier: a quoted identifier (with `""` escapes) or a bare word. */
+export const IDENTIFIER = '(?:"(?:[^"]|"")+"|[A-Za-z_][\\w$]*)';
+
 export function normalizeIdentifier(value: string): string {
   const trimmed = value.trim();
-  if (trimmed.startsWith('"') && trimmed.endsWith('"')) {
-    return trimmed.slice(1, -1);
+  if (trimmed.length >= 2 && trimmed.startsWith('"') && trimmed.endsWith('"')) {
+    return trimmed.slice(1, -1).replace(/""/g, '"');
   }
   return trimmed.toLowerCase();
+}
+
+/**
+ * Regex source matching a reference to the normalized identifier `name`: its quoted form, and
+ * its bare form when `name` is a lower-case bare word (a bare word folds to lower case).
+ */
+export function identifierReference(name: string): string {
+  const quoted = `"${escapeRegExp(name.replace(/"/g, '""'))}"`;
+  return /^[a-z_][a-z0-9_$]*$/.test(name) ? `(?:${quoted}|${escapeRegExp(name)}(?![\\w$]))` : quoted;
+}
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
 export function toQualifiedName(schema: string, table: string): string {

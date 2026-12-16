@@ -15,6 +15,8 @@ import { containsDestructiveSql } from './destructive.js';
 import {
   collectLeadingComments,
   extractParenthesized,
+  IDENTIFIER,
+  identifierReference,
   lineNumberAt,
   normalizeIdentifier,
   splitStatements,
@@ -69,7 +71,10 @@ function walkSqlFiles(targetPath: string): string[] {
 
 function findStatementTableName(statement: string): QualifiedTableName | null {
   const match = statement.match(
-    /(?:CREATE|ALTER)\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?("?[\w$]+"?)\s*\.\s*("?[\w$]+"?)/i,
+    new RegExp(
+      `(?:CREATE|ALTER)\\s+TABLE\\s+(?:IF\\s+(?:NOT\\s+)?EXISTS\\s+)?(?:ONLY\\s+)?(${IDENTIFIER})\\s*\\.\\s*(${IDENTIFIER})`,
+      'i',
+    ),
   );
   if (!match) {
     return null;
@@ -131,7 +136,7 @@ function explicitCreateTable(statement: Statement): TableDescriptor | null {
     return null;
   }
   const qualifiedName = toQualifiedName(tableName.schema, tableName.table);
-  const hasTenantId = /(^|[,\s(])tenant_id\b/i.test(body);
+  const hasTenantId = /(^|[,\s(])(?:"tenant_id"|tenant_id\b)/i.test(body);
   return {
     ...tableName,
     body,
@@ -158,7 +163,10 @@ function explicitArchiveTable(statement: Statement): string | null {
 
 function helperAlterTable(statement: Statement): string | null {
   const match = statement.text.match(
-    /data\.alter_soft_deletable_table\s*\(\s*'("?[\w$]+"?)\s*\.\s*("?[\w$]+"?)'/i,
+    new RegExp(
+      `data\\.alter_soft_deletable_table\\s*\\(\\s*'(${IDENTIFIER})\\s*\\.\\s*(${IDENTIFIER})'`,
+      'i',
+    ),
   );
   if (!match) {
     return null;
@@ -201,26 +209,27 @@ function explicitAlterTable(statement: Statement): ExplicitAlter | null {
   };
 }
 
+function tableReference(table: TableDescriptor): string {
+  return `${identifierReference(table.schema)}\\s*\\.\\s*${identifierReference(table.table)}`;
+}
+
 function hasTenantIsolationPolicy(fileSql: string, table: TableDescriptor): boolean {
-  const escapedQualifiedName = `${table.schema.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\.${table.table.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`;
+  const qualifiedName = tableReference(table);
   const patterns = [
     new RegExp(
-      `CREATE\\s+POLICY\\s+[\\w"]+\\s+ON\\s+${escapedQualifiedName}[\\s\\S]*?current_setting\\s*\\(\\s*'app\\.tenant_id'`,
+      `CREATE\\s+POLICY\\s+${IDENTIFIER}\\s+ON\\s+${qualifiedName}[\\s\\S]*?current_setting\\s*\\(\\s*'app\\.tenant_id'`,
       'i',
     ),
-    new RegExp(
-      `CREATE\\s+POLICY\\s+tenant_isolation\\s+ON\\s+${escapedQualifiedName}`,
-      'i',
-    ),
+    new RegExp(`CREATE\\s+POLICY\\s+(?:"tenant_isolation"|tenant_isolation)\\s+ON\\s+${qualifiedName}`, 'i'),
   ];
   return patterns.some((pattern) => pattern.test(fileSql));
 }
 
 function hasRlsEnable(fileSql: string, table: TableDescriptor): boolean {
-  const escapedQualifiedName = `${table.schema.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\.${table.table.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`;
-  return new RegExp(`ALTER\\s+TABLE\\s+${escapedQualifiedName}\\s+ENABLE\\s+ROW\\s+LEVEL\\s+SECURITY`, 'i').test(
-    fileSql,
-  );
+  return new RegExp(
+    `ALTER\\s+TABLE\\s+(?:IF\\s+EXISTS\\s+)?(?:ONLY\\s+)?${tableReference(table)}\\s+ENABLE\\s+ROW\\s+LEVEL\\s+SECURITY`,
+    'i',
+  ).test(fileSql);
 }
 
 function extractTopLevelItems(body: string): string[] {
@@ -259,7 +268,7 @@ function extractForeignKeys(table: TableDescriptor): ForeignKeyDescriptor[] {
     ) {
       continue;
     }
-    const columnMatch = normalized.match(/^("?[\w$]+"?)/);
+    const columnMatch = normalized.match(new RegExp(`^(${IDENTIFIER})`));
     const columnName = columnMatch?.[1];
     if (!columnName) {
       continue;
@@ -273,7 +282,9 @@ function extractForeignKeys(table: TableDescriptor): ForeignKeyDescriptor[] {
     if (!/\bREFERENCES\b/i.test(item)) {
       continue;
     }
-    const parentMatch = item.match(/REFERENCES\s+("?[\w$]+"?)\s*\.\s*("?[\w$]+"?)/i);
+    const parentMatch = item.match(
+      new RegExp(`REFERENCES\\s+(${IDENTIFIER})\\s*\\.\\s*(${IDENTIFIER})`, 'i'),
+    );
     if (!parentMatch) {
       continue;
     }
@@ -288,13 +299,15 @@ function extractForeignKeys(table: TableDescriptor): ForeignKeyDescriptor[] {
     let childColumn: string | undefined;
     let nullable: boolean | undefined;
 
-    const inlineColumnMatch = item.trim().match(/^("?[\w$]+"?)/);
+    const inlineColumnMatch = item.trim().match(new RegExp(`^(${IDENTIFIER})`));
     const inlineColumn = inlineColumnMatch?.[1];
     if (inlineColumn && !/^(CONSTRAINT|FOREIGN)\b/i.test(inlineColumn)) {
       childColumn = normalizeIdentifier(inlineColumn);
       nullable = columnNullability.get(childColumn);
     } else {
-      const foreignKeyMatch = item.match(/FOREIGN\s+KEY\s*\(\s*("?[\w$]+"?)\s*\)/i);
+      const foreignKeyMatch = item.match(
+        new RegExp(`FOREIGN\\s+KEY\\s*\\(\\s*(${IDENTIFIER})\\s*\\)`, 'i'),
+      );
       const foreignKeyColumn = foreignKeyMatch?.[1];
       if (foreignKeyColumn) {
         childColumn = normalizeIdentifier(foreignKeyColumn);
@@ -442,6 +455,7 @@ export async function lintSqlTargets(targets: readonly string[], options: LintOp
   checkGlobalPrefixes(population, baseDir, report);
   checkAppliedBytes(roots, population, manifest, baseDir, report);
 
+
   result.issues.sort((left, right) => {
     if (left.file !== right.file) {
       return left.file.localeCompare(right.file);
@@ -479,6 +493,8 @@ async function lintRoot(
     population.push({ filePath: file, relativeFile: relative(rootForRelativePaths, file) || file, displayFile });
   }
 
+  const issueStart = result.issues.length;
+  const parserIssueStart = result.parserIssues.length;
   const knownSoftTables = new Set<string>();
   const archiveNameOwners = new Map<string, string>();
 
@@ -642,7 +658,7 @@ async function lintRoot(
             result.issues,
             file.relativeFile,
             'LINT002',
-            `Soft-deletable table ${table.qualifiedName} must declare archive.${table.archiveName} in the same migration or use data.create_soft_deletable_table().`,
+            `Soft-deletable table ${table.qualifiedName} must declare archive.${table.archiveName} in the same migration or use data.create_soft_deletable_table(); a table that is not soft-deletable carries -- @no_soft_delete: <reason>.`,
             table.line,
             table.statementLine,
             table.qualifiedName,
@@ -712,4 +728,17 @@ async function lintRoot(
       knownSoftTables.add(table);
     }
   }
+
+  // `file` stays relative to the linted root; `path` names the same file relative to the
+  // working directory, so a caller linting several roots needs no re-rooting (#427).
+  const withPath = <T extends { file: string }>(entry: T): T & { path: string } => ({
+    ...entry,
+    path: relative(process.cwd(), resolve(rootForRelativePaths, entry.file)) || entry.file,
+  });
+  result.issues.splice(issueStart, Infinity, ...result.issues.slice(issueStart).map(withPath));
+  result.parserIssues.splice(
+    parserIssueStart,
+    Infinity,
+    ...result.parserIssues.slice(parserIssueStart).map(withPath),
+  );
 }

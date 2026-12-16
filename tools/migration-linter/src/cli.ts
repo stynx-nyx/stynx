@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { LintInputError } from './context-rules.js';
 import { lintSqlTargets } from './lint.js';
 import type { LintOptions } from './types.js';
 
@@ -6,6 +7,12 @@ type OutputFormat = 'human' | 'json';
 
 const USAGE =
   'Usage: stynx-migration-lint <migration-file-or-dir>... [--format=json|human] [--fix-suggestions] [--lgpd] [--base-dir <dir>] [--manifest <path>]';
+
+/** Exit codes: 0 clean, 1 lint issues, 2 parser issues or a crash, 64 usage or input errors. */
+const EXIT_USAGE = 64;
+
+/** A bad command line: an unknown flag, a missing value or no target. */
+class UsageError extends Error {}
 
 interface CliArgs {
   targets: string[];
@@ -26,7 +33,7 @@ function parseArgs(argv: string[]): CliArgs {
     const value = (): string => {
       const candidate = inlineValue ?? argv[(index += 1)];
       if (candidate === undefined || candidate.length === 0) {
-        throw new Error(`${flag} requires a value.`);
+        throw new UsageError(`${flag} requires a value.`);
       }
       return candidate;
     };
@@ -35,7 +42,7 @@ function parseArgs(argv: string[]): CliArgs {
       case '--format': {
         const candidate = value();
         if (candidate !== 'json' && candidate !== 'human') {
-          throw new Error(`Unsupported format: ${candidate}`);
+          throw new UsageError(`Unsupported format: ${candidate}`);
         }
         format = candidate;
         continue;
@@ -54,14 +61,14 @@ function parseArgs(argv: string[]): CliArgs {
         continue;
       default:
         if (arg.startsWith('--')) {
-          throw new Error(`Unknown flag: ${arg}`);
+          throw new UsageError(`Unknown flag: ${arg}`);
         }
         targets.push(arg);
     }
   }
 
   if (targets.length === 0) {
-    throw new Error(USAGE);
+    throw new UsageError(USAGE);
   }
 
   return { targets, format, options };
@@ -118,5 +125,5 @@ async function main(): Promise<void> {
 
 main().catch((error) => {
   console.error(error instanceof Error ? error.message : String(error));
-  process.exitCode = 2;
+  process.exitCode = error instanceof UsageError || error instanceof LintInputError ? EXIT_USAGE : 2;
 });
