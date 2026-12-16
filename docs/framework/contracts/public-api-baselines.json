@@ -1876,7 +1876,7 @@
         "offline-sync/src/range-administration.d.ts": "bc2597bbfc79f0c88585ec5ddac9318105ea47906c3495c2445a02b330a62ac1",
         "offline-sync/src/reconciliation.d.ts": "15cbdc97351e9b3c0d59e6149b1b46918c6987d2628950539a34dc209bf8083b",
         "offline-sync/src/reservation-admission.d.ts": "8367c79fe7a4814f1a3513e369596b15284170203212e982abac8d762976561b",
-        "offline-sync/src/storage-catalog.generated.d.ts": "de438fd7bd1eff4ca83202e5cf9cf7c64d6374078e78a9c4cac393aa92b37a4e",
+        "offline-sync/src/storage-catalog.generated.d.ts": "67a78a415a2d2e1dce7c61976bbb607ce8475f046dc58fdd948b0c933282a551",
         "offline-sync/src/storage-cli.d.ts": "07f14ca47e569c573140f8ab7161e5c70a8df5f5a8e1b68ea4637b7793a5e3fb",
         "offline-sync/src/storage-invariants.d.ts": "bdb6598c1337c1968400eb9e5f59f2e3f1aea465fdcf135be9fe627e727424d8",
         "offline-sync/src/storage-template.generated.d.ts": "584734bf7ef35b01a18f688822af456b954943e416c77d1b77cf8fb12fe17d6a",
