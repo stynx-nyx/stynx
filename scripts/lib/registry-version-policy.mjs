@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 
 export const registryVersionPolicyConstants = Object.freeze({
   anomalyPolicyPath: 'tools/repo-config/release/registry-version-anomalies.json',
-  anomalyPolicySha256: '9c7e6fca28bf6f585337979346cba4e2021afe021414278f1e659b676bbc5d31',
+  anomalyPolicySha256: '397126f902894737e68295db6724c69e97535e87d8f2a51e424d0c030077f4ee',
   candidate: '3.2.0',
   previousCandidate: '1.5.0-rc.2',
   preflightLatestVersion: '3.1.0',

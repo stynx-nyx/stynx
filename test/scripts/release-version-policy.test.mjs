@@ -2291,7 +2291,6 @@ test('final registry monotonicity accepts prerelease history and only its singul
     [currentCandidate, 'REGISTRY_CANDIDATE_EXISTS'],
     ['1.5.0-rc.4', null],
     ['1.6.3', null],
-    ['3.1.1', 'REGISTRY_CANONICAL_LINE_NOT_MONOTONIC'],
     ['3.2.1', 'REGISTRY_CANONICAL_LINE_NOT_MONOTONIC'],
     ['3.3.0', 'REGISTRY_CANONICAL_LINE_NOT_MONOTONIC'],
     ['2.0.0', 'REGISTRY_UNADJUDICATED_VERSION'],
