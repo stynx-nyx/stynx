@@ -117,8 +117,15 @@ describe('buildProgram', () => {
       'verify-openapi-contract',
       'verify-public-api-baselines',
       'verify-rls-negative',
+      'api-docs',
+      'public-api-baselines',
       'generate',
     ]);
+    for (const group of ['api-docs', 'public-api-baselines']) {
+      const writer = program.commands.find((command) => command.name() === group);
+      expect(writer?.commands.map((command) => command.name())).toEqual(['write']);
+      expect(optionDefault(writer?.commands[0], '--json')).toBe(false);
+    }
     expect(migrate?.commands.map((command) => command.name())).toEqual(['status', 'up', 'down', 'redo']);
     expect(adopt?.commands.map((command) => command.name())).toEqual([
       'scan',

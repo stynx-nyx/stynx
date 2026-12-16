@@ -71,12 +71,32 @@ export function inventoryRoutes({ repoRoot, scanRoots }) {
   };
 }
 
+// Role and permission sets from `@stynx-nyx/backend` (#425): reported only when they come from
+// STYNX, so a product's own decorator of the same name is not read as STYNX authorization.
+const authzRequirementMarkers = new Set(['RequireRoles', 'RequirePermissions']);
+
+function isStynxAuthzSource(importSource, file) {
+  if (importSource === '@stynx-nyx/backend') return true;
+  return (
+    typeof importSource === 'string' &&
+    importSource.startsWith('.') &&
+    resolve(dirname(file), importSource)
+      .replaceAll('\\', '/')
+      .replace(/\.js$/u, '')
+      .endsWith('/packages/backend/src/authorization/decorators')
+  );
+}
+
 export function parseControllerFile(file, packageInfo, root) {
   const source = readFileSync(file, 'utf8');
   const routes = [];
   for (const declaration of parseNestControllerDeclarations(source, { file })) {
-    const asText = (decorator) =>
-      `@${decorator.name ?? decorator.localName}(${decorator.arguments.join(', ')})`;
+    const asText = (decorator) => {
+      const name = decorator.name ?? decorator.localName;
+      const reported =
+        !authzRequirementMarkers.has(name) || isStynxAuthzSource(decorator.importSource, file);
+      return `@${reported ? name : `Foreign${name}`}(${decorator.arguments.join(', ')})`;
+    };
     for (const controllerPath of declaration.paths) {
       const controller = {
         name: declaration.name,
@@ -306,12 +326,64 @@ function collectPermissions(decorators) {
     .filter((decorator) => decoratorName(decorator) === 'Permission')
     .map((decorator) => firstStringLiteral(decoratorArgs(decorator)))
     .filter(Boolean);
+  for (const decorator of decorators) {
+    const name = decoratorName(decorator);
+    if (authzRequirementMarkers.has(name)) permissions.push(authzRequirement(name, decorator));
+  }
   for (const marker of ['Public', 'System', 'ReadOnly', 'PublicTenantRoute']) {
     if (decorators.some((decorator) => decoratorName(decorator) === marker)) {
       permissions.push(marker === 'PublicTenantRoute' ? 'public-tenant' : marker.toLowerCase());
     }
   }
   return [...new Set(permissions)].join(';');
+}
+
+/**
+ * `@RequireRoles(['a', 'b'], 'all')` reads as `roles-all(a,b)`, `@RequirePermissions([...], 'any')`
+ * as `permissions-any(...)`; the mode defaults to `all` as in `@stynx-nyx/backend`. A set that
+ * is not an array of literals keeps its source text, so the route still reads as protected.
+ */
+function authzRequirement(name, decorator) {
+  const kind = name === 'RequireRoles' ? 'roles' : 'permissions';
+  const [set = '', modeArgument] = splitTopLevel(decoratorArgs(decorator));
+  const mode = (modeArgument && firstStringLiteral(modeArgument)) || 'all';
+  const array = set.match(/^\[(.*)\]$/su);
+  const members = array ? literalList(array[1]) : null;
+  return `${kind}-${mode}(${members ? members.join(',') : set})`;
+}
+
+/** The values of a comma-separated list of plain string literals, or null for anything else. */
+function literalList(text) {
+  const values = [];
+  for (const item of splitTopLevel(text)) {
+    const literal = item.match(/^(['"`])((?:\\.|(?!\1).)*)\1$/su);
+    if (!literal || (literal[1] === '`' && literal[2].includes('${'))) return null;
+    values.push(unescapeLiteral(literal[2]));
+  }
+  return values;
+}
+
+/** Splits decorator argument text on commas outside brackets, braces, parentheses and strings. */
+function splitTopLevel(text) {
+  const items = [];
+  let depth = 0;
+  let quote = null;
+  let start = 0;
+  for (let index = 0; index < text.length; index += 1) {
+    const char = text[index];
+    if (quote) {
+      if (char === '\\') index += 1;
+      else if (char === quote) quote = null;
+    } else if (char === "'" || char === '"' || char === '`') quote = char;
+    else if ('([{'.includes(char)) depth += 1;
+    else if (')]}'.includes(char)) depth -= 1;
+    else if (char === ',' && depth === 0) {
+      items.push(text.slice(start, index).trim());
+      start = index + 1;
+    }
+  }
+  items.push(text.slice(start).trim());
+  return items.filter(Boolean);
 }
 
 function collectRateLimit(decorators) {

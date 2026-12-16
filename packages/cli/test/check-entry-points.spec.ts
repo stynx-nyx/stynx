@@ -12,7 +12,14 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { checkCommandNames, exitCodeFor, formatCheckText, runCheck } from '../src/checks.js';
+import {
+  checkCommandNames,
+  exitCodeFor,
+  formatCheckText,
+  formatWriteText,
+  runCheck,
+  runWrite,
+} from '../src/checks.js';
 
 // SM-07 acceptance: the six read-only entry points run from a consumer root outside the STYNX
 // checkout, emit one JSON object, never write, and turn one seeded violation each into a
@@ -342,4 +349,121 @@ describe('stynx check entry points from a consumer root', () => {
     expect(report).toMatchObject({ status: 'UNKNOWN', reason: 'config-invalid' });
     expect(exitCodeFor(report)).toBe(2);
   });
+
+  // #422: the write pair ships in the CLI, so a consumer can produce what the checks compare.
+  it('api-docs write and public-api-baselines write regenerate the committed documents', () => {
+    const root = join(workspace, 'write-pair');
+    cpSync(clean, root, { recursive: true });
+    const committedOpenApi = readFileSync(join(root, 'docs/openapi.json'), 'utf8');
+    const committedBaselines = readFileSync(join(root, 'docs/public-api-baselines.json'), 'utf8');
+    rmSync(join(root, 'docs'), { recursive: true });
+
+    const docs = run(root, 'api-docs', ['write', '--json']);
+    expect(docs.status, docs.stdout).toBe(0);
+    expect(parsed(docs.stdout)).toMatchObject({
+      command: 'api-docs write',
+      status: 'PASS',
+      written: ['docs/openapi.json'],
+    });
+    const baselines = run(root, 'public-api-baselines', ['write', '--json']);
+    expect(baselines.status, baselines.stdout).toBe(0);
+    expect(parsed(baselines.stdout)).toMatchObject({
+      command: 'public-api-baselines write',
+      status: 'PASS',
+      written: ['docs/public-api-baselines.json'],
+    });
+
+    expect(readFileSync(join(root, 'docs/openapi.json'), 'utf8')).toBe(committedOpenApi);
+    expect(readFileSync(join(root, 'docs/public-api-baselines.json'), 'utf8')).toBe(
+      committedBaselines,
+    );
+    // Only the two documents changed: no legacy mirror appears in a consumer root.
+    expect(git(root, 'status', '--porcelain', '--untracked-files=all')).toBe('');
+    for (const [command, args] of commands) {
+      expect(run(root, command, args).status, command).toBe(0);
+    }
+  });
+
+  it('public-api-baselines write leaves the document untouched when a package is unbuilt', async () => {
+    const root = join(workspace, 'write-unbuilt');
+    cpSync(clean, root, { recursive: true });
+    rmSync(join(root, 'packages/notes-sdk/dist'), { recursive: true });
+    const before = readFileSync(join(root, 'docs/public-api-baselines.json'), 'utf8');
+    const report = await runWrite('public-api-baselines write', root);
+    expect(report).toMatchObject({ status: 'UNKNOWN', reason: 'prerequisite-failed' });
+    expect(exitCodeFor(report)).toBe(2);
+    expect(readFileSync(join(root, 'docs/public-api-baselines.json'), 'utf8')).toBe(before);
+    expect(formatWriteText(report)).toMatch(
+      /^public-api-baselines write: UNKNOWN \(prerequisite-failed\) wrote 0\npackages\/notes-sdk\/package\.json:1 /u,
+    );
+  });
+
+  it('api-docs write renders the written files in the text form', async () => {
+    const root = join(workspace, 'write-text');
+    cpSync(clean, root, { recursive: true });
+    const report = await runWrite('api-docs write', root);
+    expect(formatWriteText(report)).toBe('api-docs write: PASS wrote 1\nwrote docs/openapi.json\n');
+  });
+
+  // #425: STYNX role and permission sets read as auth markers in the census.
+  it('list-routes reports @RequireRoles and @RequirePermissions from @stynx-nyx/backend', async () => {
+    const root = join(workspace, 'require-roles');
+    cpSync(clean, root, { recursive: true });
+    write(
+      root,
+      'domain/notes/api/src/admin.controller.ts',
+      [
+        "import { Controller, Get, Post } from '@nestjs/common';",
+        "import { RequirePermissions, RequireRoles } from '@stynx-nyx/backend';",
+        "import { RequireRoles as LocalRoles } from './local-roles';",
+        '',
+        'const auditors = ["auditor"];',
+        '',
+        "@Controller('admin')",
+        "@RequireRoles(['admin', 'owner'], 'all')",
+        'export class AdminController {',
+        '  @Get()',
+        '  list() {',
+        '    return [];',
+        '  }',
+        '',
+        "  @RequirePermissions(['notes:read', \"notes:export\"], 'any')",
+        "  @Get('export')",
+        '  exportAll() {',
+        '    return [];',
+        '  }',
+        '',
+        '  @RequireRoles(auditors)',
+        '  @Post()',
+        '  audit() {',
+        '    return [];',
+        '  }',
+        '}',
+        '',
+        "@Controller('local')",
+        'export class LocalController {',
+        "  @LocalRoles(['root'])",
+        '  @Get()',
+        '  list() {',
+        '    return [];',
+        '  }',
+        '}',
+        '',
+      ].join('\n'),
+    );
+    const report = await runCheck('list-routes', { roots: 'domain/*/api/src' }, root);
+    expect(report.status, JSON.stringify(report.findings)).toBe('PASS');
+    const permissions = Object.fromEntries(
+      (report.routes as Array<{ method: string; path: string; permissions: string }>).map(
+        (route) => [`${route.method} ${route.path}`, route.permissions],
+      ),
+    );
+    expect(permissions).toMatchObject({
+      'GET /admin': 'roles-all(admin,owner)',
+      'GET /admin/export': 'roles-all(admin,owner);permissions-any(notes:read,notes:export)',
+      'POST /admin': 'roles-all(admin,owner);roles-all(auditors)',
+      'GET /local': '',
+    });
+  });
 });
+

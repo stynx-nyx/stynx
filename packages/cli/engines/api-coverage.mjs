@@ -1,5 +1,5 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
-import { dirname, join, relative, resolve } from 'node:path';
+import { dirname, join, relative, resolve, sep } from 'node:path';
 import * as ts from 'typescript';
 import { parseNestControllerDeclarations } from './nest-route-declarations.mjs';
 import { bindHttpApiCompositions, operationId } from './http-api-compositions.mjs';
@@ -8,6 +8,8 @@ import { bindHttpApiCompositions, operationId } from './http-api-compositions.mj
 let repoRoot;
 let composition;
 let schemaRegistry;
+let documentInfo;
+let written;
 
 /**
  * Compares the Nest routes declared under the configured source roots with the
@@ -23,6 +25,8 @@ export function verifyApiCoverage({ root, writeOpenApi = false }) {
   );
   const sourceRoots = config.sourceRoots ?? ['reference/api/src', 'packages'];
   const routePrefix = config.routePrefix ?? '';
+  documentInfo = config.info && typeof config.info === 'object' ? config.info : {};
+  written = [];
   const sourceRootPaths = sourceRoots.map((sourceRoot) => resolve(repoRoot, sourceRoot));
   const returnTypeIndex = buildReturnTypeIndex(sourceRootPaths);
   composition = bindHttpApiCompositions(
@@ -49,8 +53,10 @@ export function verifyApiCoverage({ root, writeOpenApi = false }) {
 
   if (writeOpenApi) {
     writeOpenApiContract(openapiPath, composition.primary, true);
+    // The legacy mirror is refreshed only where a checkout already keeps one; a consumer
+    // root never gains it.
     const legacyOpenApiPath = resolve(repoRoot, 'docs/framework/api/openapi.json');
-    if (legacyOpenApiPath !== openapiPath) {
+    if (legacyOpenApiPath !== openapiPath && existsSync(legacyOpenApiPath)) {
       writeOpenApiContract(legacyOpenApiPath, composition.primary, true);
     }
     for (const selected of composition.compositions) {
@@ -108,7 +114,13 @@ export function verifyApiCoverage({ root, writeOpenApi = false }) {
     parameterNameMismatches.length > 0 ||
     operationDrift.length > 0 ||
     compositionDrift.length > 0;
-  return { summary, drift, operations: implementedOperations, openapiPath };
+  return {
+    summary,
+    drift,
+    operations: implementedOperations,
+    openapiPath,
+    written: written.map((file) => relative(repoRoot, file).split(sep).join('/')),
+  };
 }
 
 function readConfig() {
@@ -494,6 +506,7 @@ function writeOpenApiContract(file, operations, variants, compositionId) {
   }
 
   mkdirSync(dirname(file), { recursive: true });
+  written.push(file);
   writeFileSync(
     file,
     `${JSON.stringify(
@@ -504,6 +517,7 @@ function writeOpenApiContract(file, operations, variants, compositionId) {
           version: '0.2.0',
           description:
             'Generated route and contract inventory for STYNX reference and package controllers.',
+          ...documentInfo,
         },
         components: openApiComponents(schemaRegistry),
         ...(compositionId ? { 'x-stynx-composition': compositionId } : {}),
