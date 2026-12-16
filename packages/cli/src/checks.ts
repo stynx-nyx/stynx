@@ -120,18 +120,22 @@ export async function runWrite(
   root: string = process.cwd(),
 ): Promise<CheckReport> {
   const consumerRoot = resolve(root);
+  let written: string[];
   try {
-    const written =
-      command === 'api-docs write'
-        ? await writeApiDocs(consumerRoot)
-        : await writePublicApiBaselines(consumerRoot);
-    const count = written.length;
-    return report(command, 'PASS', [], { expected: count, observed: count, evaluated: count }, {
-      written,
-    });
+    written = await (command === 'api-docs write' ? writeApiDocs : writePublicApiBaselines)(
+      consumerRoot,
+    );
   } catch (error) {
     return failureFromError(command, consumerRoot, error);
   }
+  const count = written.length;
+  return report(
+    command,
+    'PASS',
+    [],
+    { expected: count, observed: count, evaluated: count },
+    { written },
+  );
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -593,7 +597,9 @@ function report(
 
 function failureFromError(
   command: CheckCommandName | WriteCommandName,
-  root: string, error: unknown): CheckReport {
+  root: string,
+  error: unknown,
+): CheckReport {
   const message = error instanceof Error ? error.message : String(error);
   const code = (error as { code?: unknown } | null)?.code;
   const counts = { expected: 0, observed: 0, evaluated: 0 };

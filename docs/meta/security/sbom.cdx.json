@@ -1,7 +1,7 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.5",
-  "serialNumber": "urn:uuid:3c10e888-91fe-4944-85d8-83be78f57290",
+  "serialNumber": "urn:uuid:06f4d494-39f1-44dd-885d-d9d33e15b799",
   "version": 1,
   "metadata": {
     "timestamp": "2026-05-29T00:00:00.000Z",
@@ -27,7 +27,7 @@
     "properties": [
       {
         "name": "stynx:pnpm-lock-sha256",
-        "value": "3c10e88891fe2944b5d883be78f57290f4afa9b7227357661618bd7deae1d25d"
+        "value": "06f4d49439f124dd885dd9d33e15b7998ff54aa71803d2b3a19be54b7f5bdc0a"
       },
       {
         "name": "stynx:package-manager",
