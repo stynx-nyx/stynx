@@ -1,4 +1,4 @@
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import Module from 'node:module';
 import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
@@ -405,7 +405,9 @@ describe('platform migration directory resolution (issue #423)', () => {
   }
 
   function consumerRoot(label: string): string {
-    const root = mkdtempSync(resolve(tmpdir(), `stynx-cli-migrate-${label}-`));
+    // Node resolves installed packages through realpath; on macOS tmpdir() is a symlink
+    // (/var -> /private/var), so the root is canonical for path comparisons.
+    const root = realpathSync(mkdtempSync(resolve(tmpdir(), `stynx-cli-migrate-${label}-`)));
     writeFileSync(resolve(root, 'package.json'), JSON.stringify({ name: 'consumer', private: true }), 'utf8');
     return root;
   }
