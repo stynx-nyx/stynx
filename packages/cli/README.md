@@ -89,6 +89,23 @@ its generated permission keys in your application's policy. The generator
 never applies SQL or grants permissions on its own. It refuses an existing
 output directory; use `--check` to detect drift.
 
+#### Generated contracts: checks and the write pair
+
+The read-only checks (`list-routes`, `verify-stynx-boundary`, `verify-api-coverage`,
+`verify-openapi-contract`, `verify-public-api-baselines`, `verify-rls-negative`) take `--json`
+and exit 0 (PASS), 1 (FAIL) or 2 (could not run). The write pair produces the documents two of
+them compare against, from the same engines:
+
+| Verb                         | Writes                                                                                                                                                                                                       |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `api-docs write`             | The OpenAPI document at `.stynxrc.json` `apiCoverage.openapiPath` (default `docs/framework/contracts/openapi.json`) and any composition artifacts. `apiCoverage.info` overrides the document's `info` block. |
+| `public-api-baselines write` | `publicApi.baselinePath` (default `docs/framework/contracts/public-api-baselines.json`) from the built declarations; build the packages first.                                                               |
+
+Both take `--json` and report the files written; a package without built declarations exits 2
+and leaves the baselines untouched. `list-routes` reports `@Permission` keys, the `Public`,
+`System`, `ReadOnly` and `PublicTenantRoute` markers, and `@RequireRoles` / `@RequirePermissions`
+from `@stynx-nyx/backend` as `roles-<mode>(a,b)` / `permissions-<mode>(a,b)`.
+
 ### Programmatic API
 
 | Export                                                                                                     | Description                                                                                    |

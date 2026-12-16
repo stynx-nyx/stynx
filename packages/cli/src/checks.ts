@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -19,7 +19,7 @@ export interface CheckFinding {
 
 export interface CheckReport {
   schemaVersion: '1';
-  command: CheckCommandName;
+  command: CheckCommandName | WriteCommandName;
   status: CheckStatus;
   reason?: string;
   counts: { expected: number; observed: number; evaluated: number };
@@ -37,6 +37,15 @@ export const checkCommandNames = [
 ] as const;
 
 export type CheckCommandName = (typeof checkCommandNames)[number];
+
+/**
+ * The write pair of the generated contracts: `stynx api-docs write` refreshes the OpenAPI
+ * document(s) and `stynx public-api-baselines write` the public-API baselines, with the same
+ * engines the read-only checks compare against. Exit 0 when written, 2 when it could not run.
+ */
+export const writeCommandNames = ['api-docs write', 'public-api-baselines write'] as const;
+
+export type WriteCommandName = (typeof writeCommandNames)[number];
 
 export interface CheckOptions {
   /** list-routes: comma-separated roots; a `*` segment matches one directory level. */
@@ -68,6 +77,17 @@ export function formatCheckText(report: CheckReport): string {
   return `${[head, ...lines].join('\n')}\n`;
 }
 
+/** Text form of a write report: the status line, then each written file or finding. */
+export function formatWriteText(report: CheckReport): string {
+  const written = Array.isArray(report['written']) ? (report['written'] as string[]) : [];
+  const head = `${report.command}: ${report.status}${report.reason ? ` (${report.reason})` : ''} wrote ${written.length}`;
+  const lines = [
+    ...written.map((file) => `wrote ${file}`),
+    ...report.findings.map((finding) => `${finding.locator} ${finding.message}`),
+  ];
+  return `${[head, ...lines].join('\n')}\n`;
+}
+
 export async function runCheck(
   command: CheckCommandName,
   options: CheckOptions = {},
@@ -89,6 +109,26 @@ export async function runCheck(
       case 'verify-rls-negative':
         return await verifyRlsNegative(consumerRoot, options.ddl ?? defaultDdlRoots);
     }
+  } catch (error) {
+    return failureFromError(command, consumerRoot, error);
+  }
+}
+
+/** Runs one write command from the consumer root; the report lists the files written. */
+export async function runWrite(
+  command: WriteCommandName,
+  root: string = process.cwd(),
+): Promise<CheckReport> {
+  const consumerRoot = resolve(root);
+  try {
+    const written =
+      command === 'api-docs write'
+        ? await writeApiDocs(consumerRoot)
+        : await writePublicApiBaselines(consumerRoot);
+    const count = written.length;
+    return report(command, 'PASS', [], { expected: count, observed: count, evaluated: count }, {
+      written,
+    });
   } catch (error) {
     return failureFromError(command, consumerRoot, error);
   }
@@ -159,11 +199,12 @@ interface CoverageSummary {
 }
 
 interface ApiCoverageEngine {
-  verifyApiCoverage(options: { root: string }): {
+  verifyApiCoverage(options: { root: string; writeOpenApi?: boolean }): {
     summary: CoverageSummary;
     drift: boolean;
     operations: CoverageOperation[];
     openapiPath: string;
+    written: string[];
   };
 }
 
@@ -328,7 +369,7 @@ async function verifyApiCoverage(root: string, strict: boolean): Promise<CheckRe
     );
     return operation ? `${portable(operation.source)}:${operation.sourceLine}` : atDocument(path);
   };
-  const hint = 'run the write pair (api:docs:write) in a generate packet';
+  const hint = 'run `stynx api-docs write` and commit the document';
   const findings: CheckFinding[] = [
     ...summary.missingInOpenApi.map(({ path }) => ({
       locator: atOperation(undefined, path),
@@ -378,7 +419,7 @@ async function verifyOpenApiContract(root: string): Promise<CheckReport> {
           locator: `${openapiPath}:1`,
           message: 'OpenAPI document is missing',
           standard: 'S-22',
-          hint: 'run the write pair (api:docs:write) in a generate packet',
+          hint: 'run `stynx api-docs write` and commit the document',
         },
       ],
       { expected: 1, observed: 0, evaluated: 0 },
@@ -411,13 +452,7 @@ async function verifyOpenApiContract(root: string): Promise<CheckReport> {
 
 async function verifyPublicApiBaselines(root: string): Promise<CheckReport> {
   const engine = await loadEngine<PublicApiEngine>('public-api-baselines');
-  const config = readStynxrc(root);
-  const baselinePath = stringAt(config, 'publicApi', 'baselinePath') ?? defaultBaselinePath;
-  const packageRoots = stringListAt(config, 'publicApi', 'packageRoots') ?? [
-    'packages',
-    'packages-web',
-  ];
-  const specs = engine.discoverPackages(root, packageRoots);
+  const { baselinePath, specs } = publicApiScope(engine, root);
   const detail = { baselinePath, packages: specs.map((spec) => spec.name) };
   const counts = { expected: specs.length, observed: specs.length, evaluated: specs.length };
   const absoluteBaseline = resolve(root, baselinePath);
@@ -432,7 +467,7 @@ async function verifyPublicApiBaselines(root: string): Promise<CheckReport> {
           locator: `${baselinePath}:1`,
           message: 'public-API baseline is missing',
           standard: 'S-40',
-          hint: 'write the baselines in a generate packet',
+          hint: 'run `stynx public-api-baselines write` after building the packages',
         },
       ],
       counts,
@@ -446,7 +481,7 @@ async function verifyPublicApiBaselines(root: string): Promise<CheckReport> {
     locator: `${baselinePath}:${jsonKeyLine(baselineText, specs.find((spec) => failure.startsWith(`${spec.name}:`))?.name)}`,
     message: failure,
     standard: 'S-40',
-    hint: 'a breaking change needs a major changeset; rebind the baselines in a generate packet',
+    hint: 'a breaking change needs a major changeset; then run `stynx public-api-baselines write`',
   }));
   return report(
     'verify-public-api-baselines',
@@ -455,6 +490,35 @@ async function verifyPublicApiBaselines(root: string): Promise<CheckReport> {
     counts,
     detail,
   );
+}
+
+async function writeApiDocs(root: string): Promise<string[]> {
+  const engine = await loadEngine<ApiCoverageEngine>('api-coverage');
+  return engine.verifyApiCoverage({ root, writeOpenApi: true }).written;
+}
+
+async function writePublicApiBaselines(root: string): Promise<string[]> {
+  const engine = await loadEngine<PublicApiEngine>('public-api-baselines');
+  const { baselinePath, specs } = publicApiScope(engine, root);
+  // Every package is read before the document is written: an unbuilt one leaves it untouched.
+  const current = engine.currentBaselines(root, specs);
+  const absoluteBaseline = resolve(root, baselinePath);
+  mkdirSync(dirname(absoluteBaseline), { recursive: true });
+  writeFileSync(absoluteBaseline, `${JSON.stringify(current, null, 2)}\n`);
+  return [portable(baselinePath)];
+}
+
+function publicApiScope(
+  engine: PublicApiEngine,
+  root: string,
+): { baselinePath: string; specs: PackageSpec[] } {
+  const config = readStynxrc(root);
+  const baselinePath = stringAt(config, 'publicApi', 'baselinePath') ?? defaultBaselinePath;
+  const packageRoots = stringListAt(config, 'publicApi', 'packageRoots') ?? [
+    'packages',
+    'packages-web',
+  ];
+  return { baselinePath, specs: engine.discoverPackages(root, packageRoots) };
 }
 
 async function verifyRlsNegative(root: string, ddlOption: string): Promise<CheckReport> {
@@ -509,7 +573,7 @@ async function verifyRlsNegative(root: string, ddlOption: string): Promise<Check
 class ConfigError extends Error {}
 
 function report(
-  command: CheckCommandName,
+  command: CheckCommandName | WriteCommandName,
   status: CheckStatus,
   findings: CheckFinding[],
   counts: CheckReport['counts'],
@@ -527,7 +591,9 @@ function report(
   };
 }
 
-function failureFromError(command: CheckCommandName, root: string, error: unknown): CheckReport {
+function failureFromError(
+  command: CheckCommandName | WriteCommandName,
+  root: string, error: unknown): CheckReport {
   const message = error instanceof Error ? error.message : String(error);
   const code = (error as { code?: unknown } | null)?.code;
   const counts = { expected: 0, observed: 0, evaluated: 0 };

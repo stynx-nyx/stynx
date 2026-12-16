@@ -1,5 +1,12 @@
 # @stynx-nyx/angular
 
+## 3.2.0
+
+### Patch Changes
+
+- @stynx-nyx/angular-tenancy@3.2.0
+- @stynx-nyx/sdk@3.2.0
+
 ## 3.1.0
 
 ### Patch Changes

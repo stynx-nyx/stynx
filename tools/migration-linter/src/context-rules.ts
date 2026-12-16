@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { basename, isAbsolute, relative, resolve, sep } from 'node:path';
-import { lineNumberAt, splitTopLevel } from './sql.js';
+import { IDENTIFIER, lineNumberAt, normalizeIdentifier, splitTopLevel } from './sql.js';
 import type { LintIssue, Statement } from './types.js';
 
 /** Thrown when a declared lint input (base dir, manifest) is missing or malformed; the CLI exits 2. */
@@ -23,10 +23,13 @@ export interface PopulationFile {
 
 type IssueSink = (issue: LintIssue) => void;
 
-const MIGRATION_PREFIX = /^(\d+)_/;
+// `0012_name.sql` reads as prefix `0012`; `20261025_01_name.sql` as `20261025_01` (#427), so two
+// migrations on the same day do not collide.
+const MIGRATION_PREFIX = /^(\d+(?:_\d+)?)_/;
 
 /**
- * LINT010: a numeric migration prefix (`0012_`) names exactly one file across every linted root.
+ * LINT010: a numeric migration prefix (`0012_`, or the dated `20261025_01_` form) names exactly one
+ * file across every linted root.
  * Applied history is immutable (D-033, D-059), so a collision is reported only for files absent
  * from `baseDir` (the merge base): duplicates that all exist at base never trip, and every newly
  * added file that reuses a prefix does. Without a base dir every file counts as new.
@@ -60,6 +63,7 @@ export function checkGlobalPrefixes(
       report({
         code: 'LINT010',
         file: file.relativeFile,
+        path: file.displayFile,
         message: `Migration prefix ${prefix}_ is already used by ${owner?.displayFile ?? 'another migration'}; prefixes must be unique across every migration root.`,
         line: 1,
         statementLine: 1,
@@ -135,6 +139,7 @@ export const PII_COLUMN_NAMES = [
   'national_id',
   'tax_id',
   'document_number',
+  'author_alias',
 ] as const;
 
 const PII_ANNOTATION = /--\s*@pii:\s*([^\n]*)/i;
@@ -183,8 +188,8 @@ function columnDefinitions(body: string, bodyOffset: number): ColumnDefinition[]
     const commentLength = leadingCommentLength(raw);
     const leading = raw.slice(0, commentLength);
     const definition = raw.slice(commentLength);
-    const nameMatch = /^("?[\w$]+"?)/.exec(definition.trim());
-    const name = nameMatch?.[1]?.replace(/"/g, '');
+    const nameMatch = new RegExp(`^(${IDENTIFIER})`).exec(definition.trim());
+    const name = nameMatch?.[1] ? normalizeIdentifier(nameMatch[1]) : undefined;
     if (!name || /^(CONSTRAINT|PRIMARY|UNIQUE|CHECK|FOREIGN|EXCLUDE|LIKE)$/i.test(name)) {
       continue;
     }
@@ -262,7 +267,7 @@ export function checkPiiAnnotations(
   }
 
   for (const added of statement.text.matchAll(
-    /\bADD\s+COLUMN\s+(?:IF\s+NOT\s+EXISTS\s+)?("?[\w$]+"?)/gi,
+    new RegExp(`\\bADD\\s+COLUMN\\s+(?:IF\\s+NOT\\s+EXISTS\\s+)?(${IDENTIFIER})`, 'gi'),
   )) {
     // The column's own source line (a trailing comment may follow the terminating `;`) and the
     // line directly above it.
@@ -273,7 +278,7 @@ export function checkPiiAnnotations(
     const above = fileSql.slice(0, lineStart).split('\n').slice(-2).join('\n');
     const annotation = PII_ANNOTATION.exec(lineText)?.[1] ?? PII_ANNOTATION.exec(above)?.[1];
     columns.push({
-      name: (added[1] ?? '').replace(/"/g, ''),
+      name: normalizeIdentifier(added[1] ?? ''),
       offset: added.index,
       ...(annotation !== undefined ? { annotation } : {}),
     });
@@ -373,6 +378,7 @@ export function checkAppliedBytes(
       report({
         code: 'LINT013',
         file: entry.path,
+        path: cwdRelative(absolute),
         message: `Applied migration ${entry.path} listed in the manifest is missing; applied migrations are never removed.`,
         line: 1,
         statementLine: 1,
@@ -384,6 +390,7 @@ export function checkAppliedBytes(
       report({
         code: 'LINT013',
         file: file?.relativeFile ?? entry.path,
+        path: cwdRelative(absolute),
         message: `Applied migration ${entry.path} changed: sha256 ${actual} differs from manifest ${entry.digest}; add a new migration instead.`,
         line: 1,
         statementLine: 1,
@@ -403,6 +410,7 @@ export function checkAppliedBytes(
       report({
         code: 'LINT013',
         file: file.relativeFile,
+        path: file.displayFile,
         message: `Migration ${file.displayFile} present at base differs at head; applied migrations are never rewritten.`,
         line: 1,
         statementLine: 1,

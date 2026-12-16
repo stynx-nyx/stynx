@@ -1,5 +1,13 @@
 # @stynx-nyx/ratelimit
 
+## 3.2.0
+
+### Patch Changes
+
+- @stynx-nyx/auth@3.2.0
+- @stynx-nyx/contracts@3.2.0
+- @stynx-nyx/data@3.2.0
+
 ## 3.1.0
 
 ### Patch Changes

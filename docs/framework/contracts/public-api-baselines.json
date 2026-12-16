@@ -777,7 +777,7 @@
       "declarationHashes": {
         "cli/src/adopt.d.ts": "4701a83f0cef68e4a1158293065984805393075f86543bd32d7cdfb3372ad029",
         "cli/src/audit.d.ts": "fac6919d37e9e25c60ff1b968e0207d22a0d15a0e464d16998ec113b865ae040",
-        "cli/src/checks.d.ts": "5935b9fe7e1d45be995814517373577e843aabe55db4a62bfc7324def4374c26",
+        "cli/src/checks.d.ts": "085a7d8c877804da487abe5e653d16a9ffbc9a069993fc6a09d1575709d2614a",
         "cli/src/cli.d.ts": "a4d32be3e59cdfe29ba34f4ea3a7446e6834a2195222adb1c1a25e5d7f4dc00d",
         "cli/src/doctor.d.ts": "e41f2994aa99fe6d5378b6b45c5ca20b3b2e37b5f977113a98788f1e037b4c78",
         "cli/src/generate-module.d.ts": "a97265eec135173d7861e0fa44701549c7a16aeb53d058ee6596f42ce09ea9c5",
@@ -1524,13 +1524,13 @@
       },
       "declarationHashes": {
         "src/cli.d.ts": "6f77e82bfb5dd3b1015dd92c63e427d505f9bbbdaa041cad6c704f41c553a536",
-        "src/context-rules.d.ts": "9c3f2aeb120b6f1b529c4064decdc75993dfc2349ba52dd72f6baeeb62a57aec",
+        "src/context-rules.d.ts": "43a6bdbb2a095b7b590256a3b980cfa3940929758e3329252e3c8797290fb63c",
         "src/destructive.d.ts": "ac86dda2edd8e587256f082bc255304ec7af245d3917433b4b58f070890ea499",
         "src/index.d.ts": "1a837ff7a1d30c3073bc15bb0331985ac9bc8d67c00028843c71718839ca8017",
         "src/lint.d.ts": "9af6f986981d300c2d299dd765c0a6740d82fe11a541262047ab8b8f27cda865",
         "src/parser.d.ts": "c7546fbbc37629e5c32cb5aa8639626192d8cc2f53d6e7b11ccebecde10affd9",
-        "src/sql.d.ts": "28fe7a8bc441265fddcd3517cbdc7284f39f215701d583ca2ccbb1f49c7d3426",
-        "src/types.d.ts": "1e24c94441e9953a1c107c38722a27470629749c95eb5e4d2e4b73bb43e070f9",
+        "src/sql.d.ts": "0377e49a6476b6773e26c4b624f2dc9649736ea00abca4be21137e49f2aa2b0d",
+        "src/types.d.ts": "a2b288c783b3383a7e3d0a9ef1ec326bb12abd5e75b4471d3430d118065e3e3f",
         "test/context-rules.spec.d.ts": "015569dabfc76a5f059ee4962dd68fe25cc914ecaa45bd605bf3a7966ef1d9da",
         "test/migration-linter.spec.d.ts": "e2d60cc2b69d541dcc7656a7db83b958eedbec68e15c8dfca38cc62f28de67c7"
       }
@@ -1876,10 +1876,10 @@
         "offline-sync/src/range-administration.d.ts": "bc2597bbfc79f0c88585ec5ddac9318105ea47906c3495c2445a02b330a62ac1",
         "offline-sync/src/reconciliation.d.ts": "15cbdc97351e9b3c0d59e6149b1b46918c6987d2628950539a34dc209bf8083b",
         "offline-sync/src/reservation-admission.d.ts": "8367c79fe7a4814f1a3513e369596b15284170203212e982abac8d762976561b",
-        "offline-sync/src/storage-catalog.generated.d.ts": "de438fd7bd1eff4ca83202e5cf9cf7c64d6374078e78a9c4cac393aa92b37a4e",
+        "offline-sync/src/storage-catalog.generated.d.ts": "67a78a415a2d2e1dce7c61976bbb607ce8475f046dc58fdd948b0c933282a551",
         "offline-sync/src/storage-cli.d.ts": "07f14ca47e569c573140f8ab7161e5c70a8df5f5a8e1b68ea4637b7793a5e3fb",
         "offline-sync/src/storage-invariants.d.ts": "bdb6598c1337c1968400eb9e5f59f2e3f1aea465fdcf135be9fe627e727424d8",
-        "offline-sync/src/storage-template.generated.d.ts": "96f9c38a3f1f22c2b76281fdac884bf96bb11fa5f1dc6c84a1c01fd3e0eab0b0",
+        "offline-sync/src/storage-template.generated.d.ts": "584734bf7ef35b01a18f688822af456b954943e416c77d1b77cf8fb12fe17d6a",
         "offline-sync/src/storage.d.ts": "63014dcd97a745eaa7c10da07f1f9201517d17bc811be7df221cc422ec895901",
         "offline-sync/src/stynx-context.d.ts": "08c8f807625431dde24a88202454d6d97b9ae4f56baa204379958031e0cad940",
         "offline-sync/src/stynx-offline-sync.context.d.ts": "23329b7e3c41cf2777a3175e681fa265a3a3da8636ca6a8ae870c269b211d429",
@@ -1991,7 +1991,7 @@
         "outbox/src/row-mapper.d.ts": "95f16a057b8fd75ee6287d8e887a036b36e7a80bdc1ab165caa15f2545024721",
         "outbox/src/storage-catalog.generated.d.ts": "f38baff34f45558cc64ca258ebb8d89fa57ec814e930d1bf16b98665cb9350b5",
         "outbox/src/storage-cli.d.ts": "60379d7ab4ef63133adffe76ae37808e74dff5574675ef59bab408b680c5bf00",
-        "outbox/src/storage-template.generated.d.ts": "d40c2d09c792d2c54053a21c73516b5828652726ef74d1adf1fdaeb3af980d6f",
+        "outbox/src/storage-template.generated.d.ts": "2359eaff23d8314b06a11909a68a5451e1b0c777f64094177a78832b19afed57",
         "outbox/src/storage.d.ts": "428f1a0a9c4d50c75fd5bb7de432a111b03a099e2163d305aba006e27e928a97",
         "outbox/src/types.d.ts": "f12656aca60b7bcb258ed022ce4b4469687cdc763f13ab1b040535295a3b0624"
       }

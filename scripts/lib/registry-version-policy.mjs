@@ -4,10 +4,10 @@ import { resolve } from 'node:path';
 
 export const registryVersionPolicyConstants = Object.freeze({
   anomalyPolicyPath: 'tools/repo-config/release/registry-version-anomalies.json',
-  anomalyPolicySha256: 'a36717cc4245794ffefefae7b596e3791cfb2a5f8385c92fe46eca34fd18690b',
-  candidate: '3.1.0',
+  anomalyPolicySha256: '397126f902894737e68295db6724c69e97535e87d8f2a51e424d0c030077f4ee',
+  candidate: '3.2.0',
   previousCandidate: '1.5.0-rc.2',
-  preflightLatestVersion: '3.0.0',
+  preflightLatestVersion: '3.1.0',
   canonicalMajor: 3,
   packageCount: 47,
   // The three tool packages were first published at 3.0.0 (ADR-RELEASE-0006);

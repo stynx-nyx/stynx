@@ -163,7 +163,7 @@ export const OFFLINE_STORAGE_CATALOG = {
     },
     {
       path: 'tools/migration-linter/src/sql.ts',
-      sha256: 'f49ddbe0484045c721e6c32d6c5f641204bdcd3472968e4ed1b255b3d94a4fbc',
+      sha256: '4e84bd96f5a01eb0c0e73b1ad35be24440f865d2dde0ec0b5fdeec7bd4e5b1d5',
     },
     {
       path: 'scripts/offline-storage-catalog-generate.mjs',

@@ -1,5 +1,14 @@
 # @stynx-nyx/angular-trash
 
+## 3.2.0
+
+### Patch Changes
+
+- @stynx-nyx/angular-auth@3.2.0
+- @stynx-nyx/angular-i18n@3.2.0
+- @stynx-nyx/angular-ui@3.2.0
+- @stynx-nyx/sdk@3.2.0
+
 ## 3.1.0
 
 ### Patch Changes

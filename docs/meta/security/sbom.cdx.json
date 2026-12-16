@@ -9,13 +9,13 @@
       {
         "vendor": "stynx",
         "name": "scripts/generate-sbom.mjs",
-        "version": "3.1.0"
+        "version": "3.2.0"
       }
     ],
     "component": {
       "type": "application",
       "name": "stynx-workspace",
-      "version": "3.1.0",
+      "version": "3.2.0",
       "licenses": [
         {
           "license": {
@@ -734,7 +734,7 @@
     {
       "type": "library",
       "name": "@stynx-nyx/angular-audit",
-      "version": "3.1.0",
+      "version": "3.2.0",
       "scope": "required",
       "licenses": [
         {
@@ -743,7 +743,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/@stynx-nyx%2fangular-audit@3.1.0",
+      "purl": "pkg:npm/@stynx-nyx%2fangular-audit@3.2.0",
       "properties": [
         {
           "name": "stynx:workspacePath",
@@ -754,7 +754,7 @@
     {
       "type": "library",
       "name": "@stynx-nyx/angular-auth",
-      "version": "3.1.0",
+      "version": "3.2.0",
       "scope": "required",
       "licenses": [
         {
@@ -763,7 +763,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/@stynx-nyx%2fangular-auth@3.1.0",
+      "purl": "pkg:npm/@stynx-nyx%2fangular-auth@3.2.0",
       "properties": [
         {
           "name": "stynx:workspacePath",
@@ -774,7 +774,7 @@
     {
       "type": "library",
       "name": "@stynx-nyx/angular-flow",
-      "version": "3.1.0",
+      "version": "3.2.0",
       "scope": "required",
       "licenses": [
         {
@@ -783,7 +783,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/@stynx-nyx%2fangular-flow@3.1.0",
+      "purl": "pkg:npm/@stynx-nyx%2fangular-flow@3.2.0",
       "properties": [
         {
           "name": "stynx:workspacePath",
@@ -794,7 +794,7 @@
     {
       "type": "library",
       "name": "@stynx-nyx/angular-i18n",
-      "version": "3.1.0",
+      "version": "3.2.0",
       "scope": "required",
       "licenses": [
         {
@@ -803,7 +803,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/@stynx-nyx%2fangular-i18n@3.1.0",
+      "purl": "pkg:npm/@stynx-nyx%2fangular-i18n@3.2.0",
       "properties": [
         {
           "name": "stynx:workspacePath",
@@ -814,7 +814,7 @@
     {
       "type": "library",
       "name": "@stynx-nyx/angular-iam",
-      "version": "3.1.0",
+      "version": "3.2.0",
       "scope": "required",
       "licenses": [
         {
@@ -823,7 +823,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/@stynx-nyx%2fangular-iam@3.1.0",
+      "purl": "pkg:npm/@stynx-nyx%2fangular-iam@3.2.0",
       "properties": [
         {
           "name": "stynx:workspacePath",
@@ -834,7 +834,7 @@
     {
       "type": "library",
       "name": "@stynx-nyx/angular-profile",
-      "version": "3.1.0",
+      "version": "3.2.0",
       "scope": "required",
       "licenses": [
         {
@@ -843,7 +843,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/@stynx-nyx%2fangular-profile@3.1.0",
+      "purl": "pkg:npm/@stynx-nyx%2fangular-profile@3.2.0",
       "properties": [
         {
           "name": "stynx:workspacePath",
@@ -854,7 +854,7 @@
     {
       "type": "library",
       "name": "@stynx-nyx/angular-sessions",
-      "version": "3.1.0",
+      "version": "3.2.0",
       "scope": "required",
       "licenses": [
         {
@@ -863,7 +863,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/@stynx-nyx%2fangular-sessions@3.1.0",
+      "purl": "pkg:npm/@stynx-nyx%2fangular-sessions@3.2.0",
       "properties": [
         {
           "name": "stynx:workspacePath",
@@ -874,7 +874,7 @@
     {
       "type": "library",
       "name": "@stynx-nyx/angular-storage",
-      "version": "3.1.0",
+      "version": "3.2.0",
       "scope": "required",
       "licenses": [
         {
@@ -883,7 +883,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/@stynx-nyx%2fangular-storage@3.1.0",
+      "purl": "pkg:npm/@stynx-nyx%2fangular-storage@3.2.0",
       "properties": [
         {
           "name": "stynx:workspacePath",
@@ -894,7 +894,7 @@
     {
       "type": "library",
       "name": "@stynx-nyx/angular-tenancy",
-      "version": "3.1.0",
+      "version": "3.2.0",
       "scope": "required",
       "licenses": [
         {
@@ -903,7 +903,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/@stynx-nyx%2fangular-tenancy@3.1.0",
+      "purl": "pkg:npm/@stynx-nyx%2fangular-tenancy@3.2.0",
       "properties": [
         {
           "name": "stynx:workspacePath",
@@ -914,7 +914,7 @@
     {
       "type": "library",
       "name": "@stynx-nyx/angular-trash",
-      "version": "3.1.0",
+      "version": "3.2.0",
       "scope": "required",
       "licenses": [
         {
@@ -923,7 +923,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/@stynx-nyx%2fangular-trash@3.1.0",
+      "purl": "pkg:npm/@stynx-nyx%2fangular-trash@3.2.0",
       "properties": [
         {
           "name": "stynx:workspacePath",
@@ -934,7 +934,7 @@
     {
       "type": "library",
       "name": "@stynx-nyx/angular-ui",
-      "version": "3.1.0",
+      "version": "3.2.0",
       "scope": "required",
       "licenses": [
         {
@@ -943,7 +943,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/@stynx-nyx%2fangular-ui@3.1.0",
+      "purl": "pkg:npm/@stynx-nyx%2fangular-ui@3.2.0",
       "properties": [
         {
           "name": "stynx:workspacePath",
@@ -954,7 +954,7 @@
     {
       "type": "library",
       "name": "@stynx-nyx/angular",
-      "version": "3.1.0",
+      "version": "3.2.0",
       "scope": "required",
       "licenses": [
         {
@@ -963,7 +963,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/@stynx-nyx%2fangular@3.1.0",
+      "purl": "pkg:npm/@stynx-nyx%2fangular@3.2.0",
       "properties": [
         {
           "name": "stynx:workspacePath",
@@ -974,7 +974,7 @@
     {
       "type": "library",
       "name": "@stynx-nyx/audit",
-      "version": "3.1.0",
+      "version": "3.2.0",
       "scope": "required",
       "licenses": [
         {
@@ -983,7 +983,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/@stynx-nyx%2faudit@3.1.0",
+      "purl": "pkg:npm/@stynx-nyx%2faudit@3.2.0",
       "properties": [
         {
           "name": "stynx:workspacePath",
@@ -994,7 +994,7 @@
     {
       "type": "library",
       "name": "@stynx-nyx/auth",
-      "version": "3.1.0",
+      "version": "3.2.0",
       "scope": "required",
       "licenses": [
         {
@@ -1003,7 +1003,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/@stynx-nyx%2fauth@3.1.0",
+      "purl": "pkg:npm/@stynx-nyx%2fauth@3.2.0",
       "properties": [
         {
           "name": "stynx:workspacePath",
@@ -1014,7 +1014,7 @@
     {
       "type": "library",
       "name": "@stynx-nyx/backend",
-      "version": "3.1.0",
+      "version": "3.2.0",
       "scope": "required",
       "licenses": [
         {
@@ -1023,7 +1023,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/@stynx-nyx%2fbackend@3.1.0",
+      "purl": "pkg:npm/@stynx-nyx%2fbackend@3.2.0",
       "properties": [
         {
           "name": "stynx:workspacePath",
@@ -1034,7 +1034,7 @@
     {
       "type": "library",
       "name": "@stynx-nyx/cli",
-      "version": "3.1.0",
+      "version": "3.2.0",
       "scope": "required",
       "licenses": [
         {
@@ -1043,7 +1043,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/@stynx-nyx%2fcli@3.1.0",
+      "purl": "pkg:npm/@stynx-nyx%2fcli@3.2.0",
       "properties": [
         {
           "name": "stynx:workspacePath",
@@ -1054,7 +1054,7 @@
     {
       "type": "library",
       "name": "@stynx-nyx/contracts",
-      "version": "3.1.0",
+      "version": "3.2.0",
       "scope": "required",
       "licenses": [
         {
@@ -1063,7 +1063,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/@stynx-nyx%2fcontracts@3.1.0",
+      "purl": "pkg:npm/@stynx-nyx%2fcontracts@3.2.0",
       "properties": [
         {
           "name": "stynx:workspacePath",
@@ -1074,7 +1074,7 @@
     {
       "type": "library",
       "name": "@stynx-nyx/core",
-      "version": "3.1.0",
+      "version": "3.2.0",
       "scope": "required",
       "licenses": [
         {
@@ -1083,7 +1083,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/@stynx-nyx%2fcore@3.1.0",
+      "purl": "pkg:npm/@stynx-nyx%2fcore@3.2.0",
       "properties": [
         {
           "name": "stynx:workspacePath",
@@ -1094,7 +1094,7 @@
     {
       "type": "library",
       "name": "@stynx-nyx/data",
-      "version": "3.1.0",
+      "version": "3.2.0",
       "scope": "required",
       "licenses": [
         {
@@ -1103,7 +1103,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/@stynx-nyx%2fdata@3.1.0",
+      "purl": "pkg:npm/@stynx-nyx%2fdata@3.2.0",
       "properties": [
         {
           "name": "stynx:workspacePath",
@@ -1127,7 +1127,7 @@
     {
       "type": "library",
       "name": "@stynx-nyx/eslint-config",
-      "version": "3.1.0",
+      "version": "3.2.0",
       "scope": "required",
       "licenses": [
         {
@@ -1136,7 +1136,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/@stynx-nyx%2feslint-config@3.1.0",
+      "purl": "pkg:npm/@stynx-nyx%2feslint-config@3.2.0",
       "properties": [
         {
           "name": "stynx:workspacePath",
@@ -1147,7 +1147,7 @@
     {
       "type": "library",
       "name": "@stynx-nyx/feature-flags",
-      "version": "3.1.0",
+      "version": "3.2.0",
       "scope": "required",
       "licenses": [
         {
@@ -1156,7 +1156,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/@stynx-nyx%2ffeature-flags@3.1.0",
+      "purl": "pkg:npm/@stynx-nyx%2ffeature-flags@3.2.0",
       "properties": [
         {
           "name": "stynx:workspacePath",
@@ -1167,7 +1167,7 @@
     {
       "type": "library",
       "name": "@stynx-nyx/flow",
-      "version": "3.1.0",
+      "version": "3.2.0",
       "scope": "required",
       "licenses": [
         {
@@ -1176,7 +1176,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/@stynx-nyx%2fflow@3.1.0",
+      "purl": "pkg:npm/@stynx-nyx%2fflow@3.2.0",
       "properties": [
         {
           "name": "stynx:workspacePath",
@@ -1187,7 +1187,7 @@
     {
       "type": "library",
       "name": "@stynx-nyx/health",
-      "version": "3.1.0",
+      "version": "3.2.0",
       "scope": "required",
       "licenses": [
         {
@@ -1196,7 +1196,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/@stynx-nyx%2fhealth@3.1.0",
+      "purl": "pkg:npm/@stynx-nyx%2fhealth@3.2.0",
       "properties": [
         {
           "name": "stynx:workspacePath",
@@ -1207,7 +1207,7 @@
     {
       "type": "library",
       "name": "@stynx-nyx/i18n",
-      "version": "3.1.0",
+      "version": "3.2.0",
       "scope": "required",
       "licenses": [
         {
@@ -1216,7 +1216,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/@stynx-nyx%2fi18n@3.1.0",
+      "purl": "pkg:npm/@stynx-nyx%2fi18n@3.2.0",
       "properties": [
         {
           "name": "stynx:workspacePath",
@@ -1227,7 +1227,7 @@
     {
       "type": "library",
       "name": "@stynx-nyx/idempotency",
-      "version": "3.1.0",
+      "version": "3.2.0",
       "scope": "required",
       "licenses": [
         {
@@ -1236,7 +1236,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/@stynx-nyx%2fidempotency@3.1.0",
+      "purl": "pkg:npm/@stynx-nyx%2fidempotency@3.2.0",
       "properties": [
         {
           "name": "stynx:workspacePath",
@@ -1247,7 +1247,7 @@
     {
       "type": "library",
       "name": "@stynx-nyx/integration-adapter",
-      "version": "3.1.0",
+      "version": "3.2.0",
       "scope": "required",
       "licenses": [
         {
@@ -1256,7 +1256,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/@stynx-nyx%2fintegration-adapter@3.1.0",
+      "purl": "pkg:npm/@stynx-nyx%2fintegration-adapter@3.2.0",
       "properties": [
         {
           "name": "stynx:workspacePath",
@@ -1267,7 +1267,7 @@
     {
       "type": "library",
       "name": "@stynx-nyx/jobs",
-      "version": "3.1.0",
+      "version": "3.2.0",
       "scope": "required",
       "licenses": [
         {
@@ -1276,7 +1276,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/@stynx-nyx%2fjobs@3.1.0",
+      "purl": "pkg:npm/@stynx-nyx%2fjobs@3.2.0",
       "properties": [
         {
           "name": "stynx:workspacePath",
@@ -1287,7 +1287,7 @@
     {
       "type": "library",
       "name": "@stynx-nyx/logging",
-      "version": "3.1.0",
+      "version": "3.2.0",
       "scope": "required",
       "licenses": [
         {
@@ -1296,7 +1296,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/@stynx-nyx%2flogging@3.1.0",
+      "purl": "pkg:npm/@stynx-nyx%2flogging@3.2.0",
       "properties": [
         {
           "name": "stynx:workspacePath",
@@ -1307,7 +1307,7 @@
     {
       "type": "library",
       "name": "@stynx-nyx/migration-linter",
-      "version": "3.1.0",
+      "version": "3.2.0",
       "scope": "required",
       "licenses": [
         {
@@ -1316,7 +1316,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/@stynx-nyx%2fmigration-linter@3.1.0",
+      "purl": "pkg:npm/@stynx-nyx%2fmigration-linter@3.2.0",
       "properties": [
         {
           "name": "stynx:workspacePath",
@@ -1327,7 +1327,7 @@
     {
       "type": "library",
       "name": "@stynx-nyx/mobile-runtime",
-      "version": "3.1.0",
+      "version": "3.2.0",
       "scope": "required",
       "licenses": [
         {
@@ -1336,7 +1336,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/@stynx-nyx%2fmobile-runtime@3.1.0",
+      "purl": "pkg:npm/@stynx-nyx%2fmobile-runtime@3.2.0",
       "properties": [
         {
           "name": "stynx:workspacePath",
@@ -1347,7 +1347,7 @@
     {
       "type": "library",
       "name": "@stynx-nyx/notifications",
-      "version": "3.1.0",
+      "version": "3.2.0",
       "scope": "required",
       "licenses": [
         {
@@ -1356,7 +1356,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/@stynx-nyx%2fnotifications@3.1.0",
+      "purl": "pkg:npm/@stynx-nyx%2fnotifications@3.2.0",
       "properties": [
         {
           "name": "stynx:workspacePath",
@@ -1367,7 +1367,7 @@
     {
       "type": "library",
       "name": "@stynx-nyx/offline-sync",
-      "version": "3.1.0",
+      "version": "3.2.0",
       "scope": "required",
       "licenses": [
         {
@@ -1376,7 +1376,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/@stynx-nyx%2foffline-sync@3.1.0",
+      "purl": "pkg:npm/@stynx-nyx%2foffline-sync@3.2.0",
       "properties": [
         {
           "name": "stynx:workspacePath",
@@ -1387,7 +1387,7 @@
     {
       "type": "library",
       "name": "@stynx-nyx/outbox",
-      "version": "3.1.0",
+      "version": "3.2.0",
       "scope": "required",
       "licenses": [
         {
@@ -1396,7 +1396,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/@stynx-nyx%2foutbox@3.1.0",
+      "purl": "pkg:npm/@stynx-nyx%2foutbox@3.2.0",
       "properties": [
         {
           "name": "stynx:workspacePath",
@@ -1407,7 +1407,7 @@
     {
       "type": "library",
       "name": "@stynx-nyx/pdf-a-vera-docker",
-      "version": "3.1.0",
+      "version": "3.2.0",
       "scope": "required",
       "licenses": [
         {
@@ -1416,7 +1416,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/@stynx-nyx%2fpdf-a-vera-docker@3.1.0",
+      "purl": "pkg:npm/@stynx-nyx%2fpdf-a-vera-docker@3.2.0",
       "properties": [
         {
           "name": "stynx:workspacePath",
@@ -1427,7 +1427,7 @@
     {
       "type": "library",
       "name": "@stynx-nyx/pdf-a",
-      "version": "3.1.0",
+      "version": "3.2.0",
       "scope": "required",
       "licenses": [
         {
@@ -1436,7 +1436,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/@stynx-nyx%2fpdf-a@3.1.0",
+      "purl": "pkg:npm/@stynx-nyx%2fpdf-a@3.2.0",
       "properties": [
         {
           "name": "stynx:workspacePath",
@@ -1447,7 +1447,7 @@
     {
       "type": "library",
       "name": "@stynx-nyx/pdf",
-      "version": "3.1.0",
+      "version": "3.2.0",
       "scope": "required",
       "licenses": [
         {
@@ -1456,7 +1456,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/@stynx-nyx%2fpdf@3.1.0",
+      "purl": "pkg:npm/@stynx-nyx%2fpdf@3.2.0",
       "properties": [
         {
           "name": "stynx:workspacePath",
@@ -1467,7 +1467,7 @@
     {
       "type": "library",
       "name": "@stynx-nyx/preferences",
-      "version": "3.1.0",
+      "version": "3.2.0",
       "scope": "required",
       "licenses": [
         {
@@ -1476,7 +1476,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/@stynx-nyx%2fpreferences@3.1.0",
+      "purl": "pkg:npm/@stynx-nyx%2fpreferences@3.2.0",
       "properties": [
         {
           "name": "stynx:workspacePath",
@@ -1487,7 +1487,7 @@
     {
       "type": "library",
       "name": "@stynx-nyx/privacy",
-      "version": "3.1.0",
+      "version": "3.2.0",
       "scope": "required",
       "licenses": [
         {
@@ -1496,7 +1496,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/@stynx-nyx%2fprivacy@3.1.0",
+      "purl": "pkg:npm/@stynx-nyx%2fprivacy@3.2.0",
       "properties": [
         {
           "name": "stynx:workspacePath",
@@ -1507,7 +1507,7 @@
     {
       "type": "library",
       "name": "@stynx-nyx/ratelimit",
-      "version": "3.1.0",
+      "version": "3.2.0",
       "scope": "required",
       "licenses": [
         {
@@ -1516,7 +1516,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/@stynx-nyx%2fratelimit@3.1.0",
+      "purl": "pkg:npm/@stynx-nyx%2fratelimit@3.2.0",
       "properties": [
         {
           "name": "stynx:workspacePath",
@@ -1553,7 +1553,7 @@
     {
       "type": "library",
       "name": "@stynx-nyx/sdk",
-      "version": "3.1.0",
+      "version": "3.2.0",
       "scope": "required",
       "licenses": [
         {
@@ -1562,7 +1562,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/@stynx-nyx%2fsdk@3.1.0",
+      "purl": "pkg:npm/@stynx-nyx%2fsdk@3.2.0",
       "properties": [
         {
           "name": "stynx:workspacePath",
@@ -1573,7 +1573,7 @@
     {
       "type": "library",
       "name": "@stynx-nyx/sessions",
-      "version": "3.1.0",
+      "version": "3.2.0",
       "scope": "required",
       "licenses": [
         {
@@ -1582,7 +1582,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/@stynx-nyx%2fsessions@3.1.0",
+      "purl": "pkg:npm/@stynx-nyx%2fsessions@3.2.0",
       "properties": [
         {
           "name": "stynx:workspacePath",
@@ -1593,7 +1593,7 @@
     {
       "type": "library",
       "name": "@stynx-nyx/signature",
-      "version": "3.1.0",
+      "version": "3.2.0",
       "scope": "required",
       "licenses": [
         {
@@ -1602,7 +1602,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/@stynx-nyx%2fsignature@3.1.0",
+      "purl": "pkg:npm/@stynx-nyx%2fsignature@3.2.0",
       "properties": [
         {
           "name": "stynx:workspacePath",
@@ -1613,7 +1613,7 @@
     {
       "type": "library",
       "name": "@stynx-nyx/storage",
-      "version": "3.1.0",
+      "version": "3.2.0",
       "scope": "required",
       "licenses": [
         {
@@ -1622,7 +1622,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/@stynx-nyx%2fstorage@3.1.0",
+      "purl": "pkg:npm/@stynx-nyx%2fstorage@3.2.0",
       "properties": [
         {
           "name": "stynx:workspacePath",
@@ -1633,7 +1633,7 @@
     {
       "type": "library",
       "name": "@stynx-nyx/tenancy",
-      "version": "3.1.0",
+      "version": "3.2.0",
       "scope": "required",
       "licenses": [
         {
@@ -1642,7 +1642,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/@stynx-nyx%2ftenancy@3.1.0",
+      "purl": "pkg:npm/@stynx-nyx%2ftenancy@3.2.0",
       "properties": [
         {
           "name": "stynx:workspacePath",
@@ -1653,7 +1653,7 @@
     {
       "type": "library",
       "name": "@stynx-nyx/testing",
-      "version": "3.1.0",
+      "version": "3.2.0",
       "scope": "required",
       "licenses": [
         {
@@ -1662,7 +1662,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/@stynx-nyx%2ftesting@3.1.0",
+      "purl": "pkg:npm/@stynx-nyx%2ftesting@3.2.0",
       "properties": [
         {
           "name": "stynx:workspacePath",
@@ -1673,7 +1673,7 @@
     {
       "type": "library",
       "name": "@stynx-nyx/tsconfig",
-      "version": "3.1.0",
+      "version": "3.2.0",
       "scope": "required",
       "licenses": [
         {
@@ -1682,7 +1682,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/@stynx-nyx%2ftsconfig@3.1.0",
+      "purl": "pkg:npm/@stynx-nyx%2ftsconfig@3.2.0",
       "properties": [
         {
           "name": "stynx:workspacePath",
@@ -1693,7 +1693,7 @@
     {
       "type": "library",
       "name": "@stynx-nyx/worklist",
-      "version": "3.1.0",
+      "version": "3.2.0",
       "scope": "required",
       "licenses": [
         {
@@ -1702,7 +1702,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/@stynx-nyx%2fworklist@3.1.0",
+      "purl": "pkg:npm/@stynx-nyx%2fworklist@3.2.0",
       "properties": [
         {
           "name": "stynx:workspacePath",
@@ -2551,7 +2551,7 @@
     {
       "type": "library",
       "name": "stynx-workspace",
-      "version": "3.1.0",
+      "version": "3.2.0",
       "scope": "excluded",
       "licenses": [
         {

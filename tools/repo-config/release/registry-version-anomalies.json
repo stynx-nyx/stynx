@@ -2,8 +2,8 @@
   "schemaVersion": "1.0.0",
   "policy_id": "stynx.registry-version-anomalies",
   "canonical_line": "3.x",
-  "next_unified_version": "3.1.0",
-  "preflight_latest_version": "3.0.0",
+  "next_unified_version": "3.2.0",
+  "preflight_latest_version": "3.1.0",
   "owner_decision": {
     "date": "2026-10-10",
     "repository_baseline": "c80342f867318be8b5c8065fd48ff1733b5dfa0e",
@@ -27,12 +27,12 @@
         "observed_at": "2026-08-24T02:04:20.663Z"
       },
       "rationale": "The Owner adjudicated 2.0.0 as an incorrect major assignment rather than a canonical STYNX 2.x decision.",
-      "allowed_candidate": "3.1.0",
+      "allowed_candidate": "3.2.0",
       "allowed_effects": ["noncanonical-history-census"],
       "permitted_remediation": ["retain-as-noncanonical-history"],
       "deletion_requires": "new-owner-authorization-naming-version-id-and-recovery-evidence",
       "deprecation_requires": "new-owner-authorization-naming-package-version-action-and-message",
-      "closure_condition": "Unified stable 3.1.0 is verified for all 47 publishable packages, latest resolves to 3.1.0, rc remains at 1.5.0-rc.2, and angular-profile 2.0.0 remains immutable non-canonical history below the 3.x canonical line.",
+      "closure_condition": "Unified stable 3.2.0 is verified for all 47 publishable packages, latest resolves to 3.2.0, rc remains at 1.5.0-rc.2, and angular-profile 2.0.0 remains immutable non-canonical history below the 3.x canonical line.",
       "applies_to_other_packages": false,
       "applies_to_other_versions": false
     }
@@ -102,7 +102,7 @@
     },
     "statement": "On 2026-10-22 the Owner chose 3.0.0 for SM-21, the one fixed-group release that carries the template-gating rows SM-01–04, 06–08, 10 and 13–20 (foundation D-064). The switch of backend packages to ESM is breaking, so the release is a major; 2.0.0 is skipped because angular-profile 2.0.0 is immutable non-canonical history, and the canonical line moves from 1.x to 3.x. The roster grows from 44 to 47: @stynx-nyx/eslint-config, @stynx-nyx/migration-linter and @stynx-nyx/tsconfig are approved first publications and must be absent from the registry until publication. Published STYNX 1.6.2 is the prerequisite, not evidence of 3.0.0 publication. The authenticated registry/GitHub census must be rerun at exact main immediately before publication; it must confirm latest 1.6.2, rc 1.5.0-rc.2 and 3.0.0 absent for the 44 existing packages, and the three first publications absent. Because 2.0.0 is below 3.0.0 the anomaly needs no monotonicity exception for this candidate; the census must still observe it exactly once, unchanged. No k6 or mutation tests are run; HTTP performance and mutation stay NOT_OBSERVED and NOT_RUN and never promote readiness. Publish only after the complete signed fifteen-node RC, exact-tree verification, all ordinary product/release gates, action-specific Owner receipts, exact candidate_sha main dispatch with publish:true and Owner opt-in, then independently verify all 47 artifacts, integrities, tags and releases. A failed, partial or ambiguous actual publication stops recovery mutation pending fresh exact Owner authorization. This decision authorizes no deletion, deprecation, replacement or dist-tag mutation of angular-profile 2.0.0, and it is not an exact-main-SHA publication receipt."
   },
-  "prospective_owner_decision": {
+  "prior_prospective_owner_decision_3_1_0": {
     "date": "2026-12-15",
     "repository_baseline": "b6283c6ebfbcfdb4792bc6b17a9c82bc5054479a",
     "repository_tree": "5ffe5b3ce9ca815173128839cf7f56520040fee6",
@@ -116,5 +116,20 @@
       "preflight_latest_version": "1.6.2"
     },
     "statement": "On 2026-12-15 the Owner chose 3.1.0 as the next fixed-group release (ADR-PROGRAM-0001, decision D6): a minor on the 3.x canonical line that carries the S10 SM-05/SM-12 changes and the DETRAN and TEAT adoption findings. Published STYNX 3.0.0 is the prerequisite, not evidence of 3.1.0 publication. All 47 publishable packages, including the three tool packages first published at 3.0.0, now have registry history, so no first publication is approved for this candidate. The authenticated registry/GitHub census must be rerun at exact main immediately before publication; it must confirm latest 3.0.0, rc 1.5.0-rc.2 on the 44 packages that carry it, and 3.1.0 absent for all 47. Because 2.0.0 is below 3.1.0 the anomaly needs no monotonicity exception; the census must still observe it exactly once, unchanged. Verification is local (D5): publish only latest after a clean pnpm release:check on the exact candidate and the exact-main-SHA guard of the release workflow, then verify all 47 artifacts, integrities, tags and releases. A failed, partial or ambiguous publication stops recovery mutation pending a fresh Owner decision. This decision authorizes no deletion, deprecation, replacement or dist-tag mutation of angular-profile 2.0.0."
+  },
+  "prospective_owner_decision": {
+    "date": "2026-12-16",
+    "repository_baseline": "8a9c09bbee98e8bc023dfce0b0134910dcd1adcf",
+    "repository_tree": "e55d95a46ca3825af32106b29fbca3c0487d4296",
+    "next_unified_version": "3.2.0",
+    "preflight_latest_version": "3.1.0",
+    "preserved_rc_version": "1.5.0-rc.2",
+    "approved_first_publications": [],
+    "scope_adr": "ADR-PROGRAM-0001",
+    "supersedes": {
+      "next_unified_version": "3.1.0",
+      "preflight_latest_version": "3.0.0"
+    },
+    "statement": "On 2026-12-16 the Owner chose to fix the open consumer tooling issues #422, #425, #426 and #427 before the DETRAN migration and release them as the next fixed-group version (ADR-PROGRAM-0001). The release is 3.2.0, a minor on the 3.x canonical line: @stynx-nyx/cli gains the api-docs write and public-api-baselines write commands and @stynx-nyx/migration-linter gains the cwd-relative path field and the usage exit code 64. Published STYNX 3.1.0 is the prerequisite, not evidence of 3.2.0 publication. All 47 publishable packages have registry history, so no first publication is approved. The authenticated registry census must be rerun at exact main immediately before publication; it must confirm latest 3.1.0, rc 1.5.0-rc.2 on the 44 packages that carry it, and 3.2.0 absent for all 47. Because 2.0.0 is below 3.2.0 the anomaly needs no monotonicity exception; the census must still observe it exactly once, unchanged. Verification is local (D5): publish only latest after a clean pnpm release:check on the exact candidate and the exact-main-SHA guard of the release workflow, then verify all 47 artifacts, integrities and tags. A failed, partial or ambiguous publication stops recovery mutation pending a fresh Owner decision. This decision authorizes no deletion, deprecation, replacement or dist-tag mutation of angular-profile 2.0.0."
   }
 }

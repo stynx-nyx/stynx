@@ -21,9 +21,12 @@ import {
   defaultRouteRoots,
   exitCodeFor,
   formatCheckText,
+  formatWriteText,
   runCheck,
+  runWrite,
   type CheckCommandName,
   type CheckOptions,
+  type WriteCommandName,
 } from './checks.js';
 
 export function buildProgram(): Command {
@@ -210,6 +213,29 @@ export function buildProgram(): Command {
   check('verify-rls-negative', 'Check tenant-scoped tables for enabled, forced RLS policies')
     .option('--ddl <roots>', 'Comma-separated DDL roots or files; * matches one directory', defaultDdlRoots)
     .action((options: CheckOptions & { json?: boolean }) => emit('verify-rls-negative', options));
+
+  // Write pair of the generated contracts (#422): the same engines, writing the documents the
+  // checks above compare against.
+  const writeEntry = (group: string, command: WriteCommandName, description: string) =>
+    program
+      .command(group)
+      .description(`${description} (subcommand: write)`)
+      .command('write')
+      .description(description)
+      .option('--json', 'Print one JSON report on stdout', false)
+      .action(async (options: { json?: boolean }) => {
+        const report = await runWrite(command, process.cwd());
+        process.stdout.write(
+          options.json ? `${JSON.stringify(report, null, 2)}\n` : formatWriteText(report),
+        );
+        process.exitCode = exitCodeFor(report);
+      });
+  writeEntry('api-docs', 'api-docs write', 'Write the OpenAPI document(s) from the declared routes');
+  writeEntry(
+    'public-api-baselines',
+    'public-api-baselines write',
+    'Write the public-API baselines from the built declarations',
+  );
 
   const generate = program.command('generate');
   generate.exitOverride();

@@ -80,12 +80,12 @@ const packageRoster = JSON.parse(
 // ADR-RELEASE-0006: SM-21 advanced the candidate to 3.0.0 on the 3.x line with
 // the 47-package roster; three tool packages were approved first publications
 // and were published at 3.0.0.
-// ADR-PROGRAM-0001 (D6): the next candidate is 3.1.0 over published 3.0.0, so the
+// ADR-PROGRAM-0001: the next candidate is 3.2.0 over published 3.1.0, so the
 // census is 47/47/0. The preserved rc dist-tag stays at 1.5.0-rc.2 on the 44
 // packages with rc history; the three 3.0.0 packages carry only latest.
-const currentCandidate = '3.1.0';
+const currentCandidate = '3.2.0';
 const previousCandidate = '1.5.0-rc.2';
-const preflightLatest = '3.0.0';
+const preflightLatest = '3.1.0';
 
 const campaignPolicy = {
   policy_id: 'stynx.package-roster',
@@ -381,7 +381,7 @@ function assertCampaignVersionStage(root) {
       'the feature candidate requires a nonempty stable changeset plan',
     );
     assert.equal(plan.current, preflightLatest);
-    // ADR-PROGRAM-0001 (D6): 3.1.0 is a minor over published 3.0.0.
+    // ADR-PROGRAM-0001: 3.2.0 is a minor over published 3.1.0 (new CLI and linter features).
     assert.equal(plan.bump, 'minor');
     assert.equal(plan.expected, candidate);
     assert.equal(anomaly.next_unified_version, plan.expected);
@@ -1391,7 +1391,7 @@ test('authenticated census rejects malformed metadata and unsupported HTTP statu
 test('Architect anomaly policy is required at its exact approved digest', () => {
   // The next unified candidate must be explicitly bound in the Architect
   // policy; 1.2.0 remains historical rebaseline data.
-  assert.equal(currentCandidate, '3.1.0');
+  assert.equal(currentCandidate, '3.2.0');
   assert.equal(anomalyPolicy.next_unified_version, currentCandidate);
   assert.equal(anomalyPolicy.owner_decision.date, '2026-10-10');
   const historicalPolicy = spawnSync(
@@ -1431,16 +1431,16 @@ test('Architect anomaly policy is required at its exact approved digest', () => 
     );
   }
   const prospective = anomalyPolicy.prospective_owner_decision;
-  assert.equal(prospective.date, '2026-12-15');
-  assert.equal(prospective.repository_baseline, 'b6283c6ebfbcfdb4792bc6b17a9c82bc5054479a');
+  assert.equal(prospective.date, '2026-12-16');
+  assert.equal(prospective.repository_baseline, '8a9c09bbee98e8bc023dfce0b0134910dcd1adcf');
   assert.equal(prospective.next_unified_version, currentCandidate);
   assert.equal(prospective.preflight_latest_version, preflightLatest);
   assert.equal(prospective.preserved_rc_version, previousCandidate);
   // The three tool packages were first published at 3.0.0; none is approved now.
   assert.deepEqual(prospective.approved_first_publications, []);
   assert.deepEqual(prospective.supersedes, {
-    next_unified_version: '3.0.0',
-    preflight_latest_version: '1.6.2',
+    next_unified_version: '3.1.0',
+    preflight_latest_version: '3.0.0',
   });
   assert.equal(anomalyPolicy.canonical_line, '3.x');
   assert.equal(prospective.scope_adr, 'ADR-PROGRAM-0001');
@@ -1451,6 +1451,16 @@ test('Architect anomaly policy is required at its exact approved digest', () => 
     { cwd: repoRoot, encoding: 'utf8' },
   );
   assert.equal(released300Policy.status, 0, released300Policy.stderr);
+  const released310Policy = spawnSync(
+    'git',
+    ['show', 'v3.1.0:tools/repo-config/release/registry-version-anomalies.json'],
+    { cwd: repoRoot, encoding: 'utf8' },
+  );
+  assert.equal(released310Policy.status, 0, released310Policy.stderr);
+  const prior310 = anomalyPolicy.prior_prospective_owner_decision_3_1_0;
+  assert.deepEqual(prior310, JSON.parse(released310Policy.stdout).prospective_owner_decision);
+  assert.equal(prior310.next_unified_version, '3.1.0');
+  assert.deepEqual(prior310.approved_first_publications, []);
   const prior300 = anomalyPolicy.prior_prospective_owner_decision_3_0_0;
   assert.deepEqual(prior300, JSON.parse(released300Policy.stdout).prospective_owner_decision);
   assert.equal(prior300.next_unified_version, '3.0.0');
@@ -2281,8 +2291,8 @@ test('final registry monotonicity accepts prerelease history and only its singul
     [currentCandidate, 'REGISTRY_CANDIDATE_EXISTS'],
     ['1.5.0-rc.4', null],
     ['1.6.3', null],
-    ['3.1.1', 'REGISTRY_CANONICAL_LINE_NOT_MONOTONIC'],
-    ['3.2.0', 'REGISTRY_CANONICAL_LINE_NOT_MONOTONIC'],
+    ['3.2.1', 'REGISTRY_CANONICAL_LINE_NOT_MONOTONIC'],
+    ['3.3.0', 'REGISTRY_CANONICAL_LINE_NOT_MONOTONIC'],
     ['2.0.0', 'REGISTRY_UNADJUDICATED_VERSION'],
     ['2.1.0', 'REGISTRY_UNADJUDICATED_VERSION'],
     ['4.0.0', 'REGISTRY_UNADJUDICATED_VERSION'],
@@ -2502,7 +2512,7 @@ test('final preflight requires the RC2 tag and stable latest on every package', 
   );
   const preflightLatest = registryVersionPolicyConstants.preflightLatestVersion;
   const preflightRc = previousCandidate;
-  assert.equal(preflightLatest, '3.0.0');
+  assert.equal(preflightLatest, '3.1.0');
   assert.deepEqual(
     validatePreflightDistTags({
       preflightLatest,
@@ -2690,7 +2700,7 @@ test('final stable publication roster, rc2 visibility, bounded rereads, and stab
       (error) => error?.code === code,
     );
   }
-  assert.deepEqual(parseStableVersionTag(`v${candidate}`), [3n, 1n, 0n]);
+  assert.deepEqual(parseStableVersionTag(`v${candidate}`), [3n, 2n, 0n]);
   assert.throws(
     () => parseStableVersionTag(`v${previousCandidate}`),
     /malformed stable release tag/u,

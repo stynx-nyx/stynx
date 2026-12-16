@@ -1,5 +1,7 @@
 # @stynx-nyx/angular-i18n
 
+## 3.2.0
+
 ## 3.1.0
 
 ### Patch Changes
