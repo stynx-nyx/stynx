@@ -1,4 +1,4 @@
-import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -109,5 +109,64 @@ describe('stynx check commands (in-process program)', () => {
 
   it('never writes into the consumer root', () => {
     expect(readdirSync(root)).toEqual([]);
+  });
+});
+
+// #422: the write pair through the commander program, in-process, in a root of its own.
+describe('stynx write commands (in-process program)', () => {
+  const root = mkdtempSync(join(tmpdir(), 'stynx-cli-writes-'));
+  let stdout = '';
+  let originalExitCode: string | number | undefined;
+
+  beforeEach(() => {
+    stdout = '';
+    originalExitCode = process.exitCode;
+    process.exitCode = undefined;
+    vi.spyOn(process, 'cwd').mockReturnValue(root);
+    vi.spyOn(process.stdout, 'write').mockImplementation((chunk: string | Uint8Array) => {
+      stdout += String(chunk);
+      return true;
+    });
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    process.exitCode = originalExitCode;
+  });
+
+  afterAll(() => rmSync(root, { recursive: true, force: true }));
+
+  async function run(...args: string[]): Promise<number | string | undefined> {
+    const program = buildProgram();
+    program.exitOverride();
+    await program.parseAsync(args, { from: 'user' });
+    return process.exitCode;
+  }
+
+  it('public-api-baselines write --json reports the written document with exit 0', async () => {
+    expect(await run('public-api-baselines', 'write', '--json')).toBe(0);
+    expect(JSON.parse(stdout)).toMatchObject({
+      schemaVersion: '1',
+      command: 'public-api-baselines write',
+      status: 'PASS',
+      written: ['docs/framework/contracts/public-api-baselines.json'],
+      findings: [],
+    });
+    expect(
+      JSON.parse(
+        readFileSync(join(root, 'docs/framework/contracts/public-api-baselines.json'), 'utf8'),
+      ),
+    ).toEqual({ schemaVersion: '1', packages: {} });
+  });
+
+  it('api-docs write prints the text form with exit 0', async () => {
+    expect(await run('api-docs', 'write')).toBe(0);
+    expect(stdout).toBe(
+      'api-docs write: PASS wrote 1\nwrote docs/framework/contracts/openapi.json\n',
+    );
+    expect(readdirSync(join(root, 'docs/framework/contracts')).sort()).toEqual([
+      'openapi.json',
+      'public-api-baselines.json',
+    ]);
   });
 });
